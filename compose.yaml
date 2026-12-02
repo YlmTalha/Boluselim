@@ -1,0 +1,18 @@
+# Local PostgreSQL for Bölüşelim — start it with: docker compose up -d
+services:
+  db:
+    image: postgres:17 # pinned to a major version
+    container_name: boluselim-db
+    restart: unless-stopped
+    environment:
+      # Local development values only; can be overridden from the shell or a root .env file
+      POSTGRES_USER: ${POSTGRES_USER:-boluselim}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-boluselim}
+      POSTGRES_DB: ${POSTGRES_DB:-boluselim}
+    ports:
+      - "127.0.0.1:5433:5432" # 5433 on this computer only (5432 is used by other projects)
+    volumes:
+      - db-data:/var/lib/postgresql/data # data survives "docker compose down"
+
+volumes:
+  db-data:
