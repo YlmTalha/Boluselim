@@ -1,0 +1,16 @@
+{
+  "name": "boluselim-server",
+  "version": "0.1.0",
+  "description": "Bölüşelim REST API (Express 5 + PostgreSQL)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  }
+}
