@@ -1,7 +1,9 @@
 // server.js — entry point of the Bölüşelim API (Bölüşelim API'sinin başlangıç noktası)
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { query, checkConnection } from './db.js';
+import authRoutes from './routes/authRoutes.js';
 
 // Configuration from environment variables, with defaults (ortam değişkenlerinden ayarlar, varsayılanlarla)
 const PORT = process.env.PORT || 3000;
@@ -17,12 +19,18 @@ app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
 // (JSON gövdelerini çözümler — route'lardan önce gelmeli)
 app.use(express.json());
 
+// Read cookies into req.cookies (cookie'leri req.cookies içine okur)
+app.use(cookieParser());
+
 // GET /api/health — shows that the API and the database are working
 // (API'nin ve veritabanının çalıştığını gösterir)
 app.get('/api/health', async (req, res) => {
   const { rows } = await query('SELECT NOW() AS time');
   res.json({ status: 'ok', db: 'connected', time: rows[0].time });
 });
+
+// Auth routes: register, login, logout, me (kimlik doğrulama route'ları)
+app.use('/api/auth', authRoutes);
 
 // 404 for any unknown /api path (bilinmeyen her /api adresi için 404)
 app.use('/api', (req, res) => {
