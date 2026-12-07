@@ -4,6 +4,7 @@ import bcrypt from 'bcrypt';
 import { query } from '../db.js';
 import { setLoginCookie, clearLoginCookie, requireAuth } from '../auth.js';
 import { publicUser } from '../users.js';
+import { verifyGoogleCredential } from '../google.js';
 
 const router = Router();
 const BCRYPT_ROUNDS = 10; // cost factor: higher = slower to crack (maliyet: büyüdükçe kırması zorlaşır)
@@ -62,6 +63,58 @@ router.post('/login', async (req, res) => {
 
   setLoginCookie(res, user.id);
   res.json(publicUser(user));
+});
+
+// POST /api/auth/google — sign in with the ID token from "Sign in with Google"
+// The same route will also work for the iOS and Android apps later.
+// (Google'ın verdiği ID token ile giriş. Aynı route ileride iOS ve Android uygulamaları için de çalışacak.)
+router.post('/google', async (req, res) => {
+  const { credential } = req.body ?? {};
+  if (typeof credential !== 'string' || credential.length === 0) {
+    return res.status(400).json({ error: 'credential is required' });
+  }
+
+  let google;
+  try {
+    google = await verifyGoogleCredential(credential);
+  } catch (err) {
+    if (err.message.includes('GOOGLE_CLIENT_ID')) throw err; // our own setup problem → 500 (bizim ayar hatamız → 500)
+    return res.status(401).json({ error: 'Invalid Google sign-in' });
+  }
+  // Only trust e-mails that Google has verified (sadece Google'ın doğruladığı e-postalara güven)
+  if (!google.emailVerified) return res.status(401).json({ error: 'Google e-mail is not verified' });
+
+  // 1. Already signed in with Google before (daha önce Google ile giriş yapmış)
+  let { rows } = await query('SELECT * FROM users WHERE google_id = $1', [google.googleId]);
+  if (rows[0]) {
+    setLoginCookie(res, rows[0].id);
+    return res.json(publicUser(rows[0]));
+  }
+
+  // 2. Has a password account with the same e-mail: link Google to it, so both ways log in to one account
+  // (Aynı e-postayla şifreli hesabı var: Google'ı o hesaba bağla; iki yol da aynı hesaba girer)
+  ({ rows } = await query(
+    'UPDATE users SET google_id = $1 WHERE LOWER(email) = LOWER($2) AND google_id IS NULL RETURNING *',
+    [google.googleId, google.email]
+  ));
+  if (rows[0]) {
+    setLoginCookie(res, rows[0].id);
+    return res.json(publicUser(rows[0]));
+  }
+
+  // 3. New person: create an account without a password (yeni kişi: şifresiz hesap oluştur)
+  try {
+    ({ rows } = await query(
+      'INSERT INTO users (name, email, google_id) VALUES ($1, $2, $3) RETURNING *',
+      [google.name.slice(0, 100), google.email.toLowerCase(), google.googleId]
+    ));
+  } catch (err) {
+    // The e-mail belongs to an account already linked to another Google account (e-posta başka bir Google hesabına bağlı bir hesaba ait)
+    if (err.code === '23505') return res.status(409).json({ error: 'An account with this e-mail already exists' });
+    throw err;
+  }
+  setLoginCookie(res, rows[0].id);
+  res.status(201).json(publicUser(rows[0]));
 });
 
 // POST /api/auth/logout — remove the cookie (cookie'yi sil)
