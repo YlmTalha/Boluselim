@@ -4,6 +4,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { query, checkConnection } from './db.js';
 import authRoutes from './routes/authRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 
 // Configuration from environment variables, with defaults (ortam değişkenlerinden ayarlar, varsayılanlarla)
 const PORT = process.env.PORT || 3000;
@@ -31,6 +32,9 @@ app.get('/api/health', async (req, res) => {
 
 // Auth routes: register, login, logout, me (kimlik doğrulama route'ları)
 app.use('/api/auth', authRoutes);
+
+// Profile routes: see and change your own name and bank details (profil route'ları: kendi adını ve banka bilgini gör, değiştir)
+app.use('/api/users', userRoutes);
 
 // 404 for any unknown /api path (bilinmeyen her /api adresi için 404)
 app.use('/api', (req, res) => {
