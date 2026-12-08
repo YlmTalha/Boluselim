@@ -1,9 +1,10 @@
-// groupRoutes.js — create groups, join them with an invite code and list the groups you are in
-// (grup oluşturma, davet koduyla katılma ve üyesi olduğun grupları listeleme)
+// groupRoutes.js — create groups, join them with an invite code, list them and see one group with its members
+// (grup oluşturma, davet koduyla katılma, listeleme ve bir grubu üyeleriyle görme)
 import { Router } from 'express';
 import { query, withTransaction } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { GROUP_TYPES, newInviteCode, publicGroup } from '../groups.js';
+import { bankFromIban } from '../iban.js';
 
 const router = Router();
 router.use(requireAuth); // every group route needs a signed-in user (her grup route'u giriş ister)
@@ -83,6 +84,50 @@ router.get('/', async (req, res) => {
     [req.userId]
   );
   res.json(rows.map(publicGroup));
+});
+
+// GET /api/groups/:id — one group with its members; only members may see it
+// (tek bir grup ve üyeleri; sadece üyeler görebilir)
+router.get('/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  // Only positive whole numbers are valid ids ("abc" or "1.5" would make PostgreSQL throw)
+  // (Sadece pozitif tam sayılar geçerli id'dir; "abc" ya da "1.5" PostgreSQL'de hata verirdi)
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) return res.status(404).json({ error: 'Group not found' });
+
+  // The JOIN with group_members keeps the group only when the signed-in user is a member.
+  // Non-members get the same 404 as a group that does not exist, so they cannot even tell it exists.
+  // (group_members ile JOIN, grubu sadece giriş yapan kullanıcı üyeyse getirir. Üye olmayanlar,
+  //  var olmayan bir grupla aynı 404'ü alır; böylece grubun var olduğunu bile anlayamazlar.)
+  const { rows: found } = await query(
+    `SELECT g.* FROM groups g
+       JOIN group_members me ON me.group_id = g.id AND me.user_id = $2
+      WHERE g.id = $1`,
+    [id, req.userId]
+  );
+  if (!found[0]) return res.status(404).json({ error: 'Group not found' });
+
+  // Members with the bank details others need to send them money at settle-up time
+  // (Hesaplaşmada diğerlerinin para gönderebilmesi için banka bilgileriyle üyeler)
+  const { rows: members } = await query(
+    `SELECT u.id, u.name, u.email, u.account_holder, u.iban, m.joined_at
+       FROM group_members m
+       JOIN users u ON u.id = m.user_id
+      WHERE m.group_id = $1
+      ORDER BY m.joined_at, u.id`,
+    [id]
+  );
+  res.json({
+    ...publicGroup({ ...found[0], member_count: members.length }),
+    members: members.map((m) => ({
+      id: m.id,
+      name: m.name,
+      email: m.email,
+      accountHolder: m.account_holder,
+      iban: m.iban,
+      bank: bankFromIban(m.iban),
+      joinedAt: m.joined_at,
+    })),
+  });
 });
 
 export default router;
