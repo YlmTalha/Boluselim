@@ -25,3 +25,22 @@ export async function checkConnection() {
   const result = await query('SELECT NOW() AS now');
   return result.rows[0].now;
 }
+
+// Runs several queries as one transaction: either all of them are saved or none of them.
+// fn gets its own client; on any error everything is rolled back.
+// (Birden fazla sorguyu tek bir transaction olarak çalıştırır: ya hepsi kaydedilir ya hiçbiri.
+//  fn kendi client'ını alır; herhangi bir hatada her şey geri alınır.)
+export async function withTransaction(fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release(); // give the connection back to the pool (bağlantıyı havuza geri ver)
+  }
+}
