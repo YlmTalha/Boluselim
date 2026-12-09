@@ -6,6 +6,7 @@ import { query, checkConnection } from './db.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import groupRoutes from './routes/groupRoutes.js';
+import expenseRoutes from './routes/expenseRoutes.js';
 
 // Configuration from environment variables, with defaults (ortam değişkenlerinden ayarlar, varsayılanlarla)
 const PORT = process.env.PORT || 3000;
@@ -37,8 +38,11 @@ app.use('/api/auth', authRoutes);
 // Profile routes: see and change your own name and bank details (profil route'ları: kendi adını ve banka bilgini gör, değiştir)
 app.use('/api/users', userRoutes);
 
-// Group routes: create and list groups (grup route'ları: grup oluştur ve listele)
+// Group routes: create, join, list, see and leave groups (grup route'ları)
 app.use('/api/groups', groupRoutes);
+
+// Expense routes of one group (bir grubun harcama route'ları)
+app.use('/api/groups/:groupId/expenses', expenseRoutes);
 
 // 404 for any unknown /api path (bilinmeyen her /api adresi için 404)
 app.use('/api', (req, res) => {
