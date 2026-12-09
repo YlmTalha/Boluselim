@@ -1,5 +1,5 @@
-// groupRoutes.js — create groups, join them with an invite code, list them and see one group with its members
-// (grup oluşturma, davet koduyla katılma, listeleme ve bir grubu üyeleriyle görme)
+// groupRoutes.js — create, join, list, see and leave groups
+// (grup oluşturma, katılma, listeleme, görme ve gruptan ayrılma)
 import { Router } from 'express';
 import { query, withTransaction } from '../db.js';
 import { requireAuth } from '../auth.js';
@@ -7,7 +7,16 @@ import { GROUP_TYPES, newInviteCode, publicGroup } from '../groups.js';
 import { bankFromIban } from '../iban.js';
 
 const router = Router();
-router.use(requireAuth); // every group route needs a signed-in user (her grup route'u giriş ister)
+router.use(requireAuth);
+
+// Only positive whole numbers that fit in an INTEGER column are valid ids; anything else is null
+// ("abc" or "1.5" would make PostgreSQL throw)
+// (Sadece INTEGER sütununa sığan pozitif tam sayılar geçerli id'dir; diğer her şey null döner —
+//  "abc" ya da "1.5" PostgreSQL'de hata verirdi)
+function parseId(value) {
+  const id = Number(value);
+  return Number.isInteger(id) && id >= 1 && id <= 2147483647 ? id : null;
+} // every group route needs a signed-in user (her grup route'u giriş ister)
 
 // POST /api/groups — create a group; the creator becomes its first member
 // (grup oluştur; oluşturan kişi ilk üye olur)
@@ -89,10 +98,8 @@ router.get('/', async (req, res) => {
 // GET /api/groups/:id — one group with its members; only members may see it
 // (tek bir grup ve üyeleri; sadece üyeler görebilir)
 router.get('/:id', async (req, res) => {
-  const id = Number(req.params.id);
-  // Only positive whole numbers are valid ids ("abc" or "1.5" would make PostgreSQL throw)
-  // (Sadece pozitif tam sayılar geçerli id'dir; "abc" ya da "1.5" PostgreSQL'de hata verirdi)
-  if (!Number.isInteger(id) || id < 1 || id > 2147483647) return res.status(404).json({ error: 'Group not found' });
+  const id = parseId(req.params.id);
+  if (id === null) return res.status(404).json({ error: 'Group not found' });
 
   // The JOIN with group_members keeps the group only when the signed-in user is a member.
   // Non-members get the same 404 as a group that does not exist, so they cannot even tell it exists.
@@ -128,6 +135,54 @@ router.get('/:id', async (req, res) => {
       joinedAt: m.joined_at,
     })),
   });
+});
+
+// DELETE /api/groups/:id/members/me — leave a group
+// You cannot leave while you have expenses in the group (as payer or as one who shares it),
+// because the others' balances would no longer add up. When the last member leaves, the group is deleted.
+// (Gruptan ayrıl. Grupta harcaman varken — ödeyen ya da paylaşan olarak — ayrılamazsın; yoksa diğerlerinin
+//  bakiyeleri tutmaz. Son üye ayrılınca grup silinir.)
+router.delete('/:id/members/me', async (req, res) => {
+  const id = parseId(req.params.id);
+  if (id === null) return res.status(404).json({ error: 'Group not found' });
+
+  const result = await withTransaction(async (client) => {
+    // FOR UPDATE locks the group row until the transaction ends, so two last members leaving
+    // at the same moment cannot both think someone else is still there
+    // (FOR UPDATE grup satırını transaction bitene kadar kilitler; böylece aynı anda ayrılan son iki
+    //  üye, birbirini hâlâ grupta sanamaz)
+    const { rows: found } = await client.query(
+      `SELECT g.id FROM groups g
+         JOIN group_members me ON me.group_id = g.id AND me.user_id = $2
+        WHERE g.id = $1
+          FOR UPDATE OF g`,
+      [id, req.userId]
+    );
+    if (!found[0]) return 'not-found';
+
+    const { rows: used } = await client.query(
+      `SELECT 1 FROM expenses e
+        WHERE e.group_id = $1
+          AND (e.paid_by = $2 OR EXISTS (
+                SELECT 1 FROM expense_participants p WHERE p.expense_id = e.id AND p.user_id = $2))
+        LIMIT 1`,
+      [id, req.userId]
+    );
+    if (used[0]) return 'has-expenses';
+
+    await client.query('DELETE FROM group_members WHERE group_id = $1 AND user_id = $2', [id, req.userId]);
+    const { rows: left } = await client.query('SELECT COUNT(*) AS n FROM group_members WHERE group_id = $1', [id]);
+    // Nobody is left: delete the group (its rows in other tables go with it, ON DELETE CASCADE)
+    // (Kimse kalmadı: grubu sil — diğer tablolardaki satırları da ON DELETE CASCADE ile silinir)
+    if (Number(left[0].n) === 0) await client.query('DELETE FROM groups WHERE id = $1', [id]);
+    return 'left';
+  });
+
+  if (result === 'not-found') return res.status(404).json({ error: 'Group not found' });
+  if (result === 'has-expenses') {
+    return res.status(409).json({ error: 'You cannot leave a group while you have expenses in it' });
+  }
+  res.status(204).end();
 });
 
 export default router;
