@@ -148,3 +148,36 @@ button:disabled {
   justify-content: center;
   min-height: 44px;
 }
+
+/* Group list on "Gruplarım" ("Gruplarım" sayfasındaki grup listesi) */
+.group-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.group-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.group-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.group-card p {
+  margin: 0;
+}
+
+.badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
