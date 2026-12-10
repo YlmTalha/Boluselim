@@ -19,5 +19,28 @@ services:
       # data survives "docker compose down" (veriler "docker compose down" sonrası da kalır)
       - db-data:/var/lib/postgresql/data
 
+  # pgAdmin in the browser: http://localhost:5050 (tarayıcıda pgAdmin: http://localhost:5050)
+  # Desktop mode: no pgAdmin login screen; it only listens on this computer
+  # (Masaüstü modu: pgAdmin giriş ekranı yok; sadece bu bilgisayardan erişilir)
+  pgadmin:
+    image: dpage/pgadmin4:9
+    container_name: boluselim-pgadmin
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com # required by the image, not used in desktop mode (imaj istiyor, masaüstü modunda kullanılmaz)
+      PGADMIN_DEFAULT_PASSWORD: boluselim
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "127.0.0.1:5050:80"
+    volumes:
+      # the Bölüşelim database is already registered; inside Docker its address is "db", port 5432
+      # (Bölüşelim veritabanı hazır kayıtlı; Docker içinde adresi "db", portu 5432)
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - pgadmin-data:/var/lib/pgadmin
+
 volumes:
   db-data:
+  pgadmin-data:
