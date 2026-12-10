@@ -94,4 +94,30 @@ router.post('/', async (req, res) => {
   res.status(201).json(result);
 });
 
+// GET /api/groups/:groupId/expenses?period=2026-12 — the group's expenses with everyone's share,
+// newest first. Without ?period all expenses are returned.
+// (Grubun harcamaları ve herkesin payı, en yenisi önce. ?period verilmezse tüm harcamalar gelir.)
+router.get('/', async (req, res) => {
+  const { period } = req.query;
+  if (period !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+    return res.status(400).json({ error: 'Validation failed', details: ['period must look like 2026-12'] });
+  }
+
+  // json_agg collects the shares of each expense into one JSON list, so one query is enough
+  // instead of one more query per expense (the "N+1 queries" problem)
+  // (json_agg her harcamanın paylarını tek bir JSON listesinde toplar; böylece her harcama için ayrı
+  //  bir sorgu yerine tek sorgu yeter — "N+1 sorgu" problemi)
+  const { rows } = await query(
+    `SELECT e.*, TO_CHAR(e.expense_date, 'YYYY-MM-DD') AS expense_date,
+            json_agg(json_build_object('user_id', p.user_id, 'share_cents', p.share_cents) ORDER BY p.user_id) AS shares
+       FROM expenses e
+       JOIN expense_participants p ON p.expense_id = e.id
+      WHERE e.group_id = $1 AND ($2::text IS NULL OR e.period = $2)
+      GROUP BY e.id
+      ORDER BY e.expense_date DESC, e.id DESC`,
+    [req.group.id, period ?? null]
+  );
+  res.json(rows.map((row) => publicExpense(row, row.shares)));
+});
+
 export default router;
