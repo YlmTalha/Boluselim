@@ -1,14 +1,27 @@
 // App.jsx — the page layout and which page is shown for which address
 // (sayfa düzeni ve hangi adreste hangi sayfanın gösterildiği)
-import { Routes, Route, Link } from 'react-router';
+import { Routes, Route, Link, useNavigate } from 'react-router';
 import GroupsPage from './pages/GroupsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+import RequireAuth from './auth/RequireAuth.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
 
 export default function App() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    try {
+      await logout();
+      navigate('/login', { replace: true });
+    } catch {
+      // Server unreachable: the cookie is still there, so we stay signed in
+      // (Server'a ulaşılamadı: cookie hâlâ duruyor, o yüzden giriş açık kalır)
+    }
+  }
+
   return (
     <div className="app">
       <header className="topbar">
@@ -17,14 +30,27 @@ export default function App() {
         </Link>
         {/* Who is signed in; nothing while it is still being checked (kim giriş yaptı; kontrol sürerken boş) */}
         {user === undefined ? null : user ? (
-          <span className="muted">{user.name}</span>
+          <div className="topbar-user">
+            <span className="muted">{user.name}</span>
+            <button type="button" className="link-button" onClick={handleLogout}>
+              Çıkış yap
+            </button>
+          </div>
         ) : (
           <Link to="/login">Giriş yap</Link>
         )}
       </header>
       <main className="content">
         <Routes>
-          <Route path="/" element={<GroupsPage />} />
+          {/* Only for signed-in users (sadece giriş yapmış kullanıcılar için) */}
+          <Route
+            path="/"
+            element={
+              <RequireAuth>
+                <GroupsPage />
+              </RequireAuth>
+            }
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           {/* "*" matches every other address (diğer tüm adreslerle eşleşir) */}

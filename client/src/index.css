@@ -111,3 +111,17 @@ button:disabled {
   font-weight: 400;
   margin: 0;
 }
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* A button that looks like a link (link gibi görünen buton) */
+.link-button {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+}

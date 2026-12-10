@@ -1,11 +1,68 @@
-// LoginPage.jsx — sign in; the form comes in a later step (giriş — form sonraki adımda gelecek)
-import { Link } from 'react-router';
+// LoginPage.jsx — sign in with e-mail and password (e-posta ve şifre ile giriş)
+import { useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 export default function LoginPage() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+
+  // The page RequireAuth sent us away from, or the home page
+  // (RequireAuth'un bizi gönderdiği sayfa, yoksa ana sayfa)
+  const goTo = location.state?.from ?? '/';
+
+  // Already signed in: nothing to do here (zaten giriş yapılmış: burada yapacak bir şey yok)
+  if (user) return <Navigate to={goTo} replace />;
+
+  const handleChange = (event) => setForm({ ...form, [event.target.name]: event.target.value });
+
+  async function handleSubmit(event) {
+    event.preventDefault(); // stop the browser from reloading the page (tarayıcının sayfayı yenilemesini engelle)
+    if (!form.email.trim() || !form.password) {
+      setError('E-posta ve şifreyi yaz.');
+      return;
+    }
+    setError('');
+    setSending(true);
+    try {
+      await login(form.email.trim(), form.password);
+      navigate(goTo, { replace: true });
+    } catch (err) {
+      // The server does not say which one is wrong, so we do not either
+      // (Server hangisinin yanlış olduğunu söylemez, biz de söylemeyiz)
+      setError(err.status === 401 ? 'E-posta veya şifre yanlış.' : err.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
     <section className="card narrow">
       <h1>Giriş yap</h1>
-      <p className="muted">Giriş formu burada olacak.</p>
+      <form onSubmit={handleSubmit} noValidate className="form">
+        <label>
+          E-posta
+          <input name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" />
+        </label>
+        <label>
+          Şifre
+          <input
+            name="password"
+            type="password"
+            value={form.password}
+            onChange={handleChange}
+            autoComplete="current-password"
+          />
+        </label>
+        {error && <p className="error">{error}</p>}
+        <button type="submit" disabled={sending}>
+          {sending ? 'Giriş yapılıyor…' : 'Giriş yap'}
+        </button>
+      </form>
       <p>
         Hesabın yok mu? <Link to="/register">Kayıt ol</Link>
       </p>
