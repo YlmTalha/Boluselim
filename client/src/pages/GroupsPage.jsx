@@ -1,21 +1,15 @@
-// GroupsPage.jsx — "My groups": every group the signed-in user is a member of
-// (Gruplarım: giriş yapmış kullanıcının üye olduğu tüm gruplar)
+// GroupsPage.jsx — "My groups": every group the signed-in user is a member of, and a form for a new one
+// (Gruplarım: giriş yapmış kullanıcının üye olduğu tüm gruplar ve yeni grup formu)
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-
-// The API sends the type in English; the page shows it in Turkish
-// (API türü İngilizce gönderir; sayfa Türkçe gösterir)
-export const GROUP_TYPE_LABELS = {
-  house: 'Ev',
-  trip: 'Seyahat',
-  event: 'Etkinlik',
-  other: 'Diğer',
-};
+import { GROUP_TYPE_LABELS } from '../groupTypes.js';
+import CreateGroupForm from '../components/CreateGroupForm.jsx';
 
 export default function GroupsPage() {
   // undefined = still loading, array = loaded (undefined = yükleniyor, dizi = yüklendi)
   const [groups, setGroups] = useState(undefined);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     // "ignore" stops a late answer from updating a page we already left
@@ -33,9 +27,18 @@ export default function GroupsPage() {
     };
   }, []);
 
+  // A new group goes to the top of the list without asking the server again
+  // (Yeni grup, server'a tekrar sormadan listenin en üstüne eklenir)
+  function handleCreated(group) {
+    setGroups((current) => [group, ...(current ?? [])]);
+    setNotice(`"${group.name}" oluşturuldu. Davet kodu: ${group.inviteCode} — arkadaşlarına gönder.`);
+  }
+
   return (
-    <section>
+    <section className="groups-page">
       <h1>Gruplarım</h1>
+      <CreateGroupForm onCreated={handleCreated} />
+      {notice && <p className="notice">{notice}</p>}
       {error && <p className="error">{error}</p>}
       {!error && groups === undefined && <p className="muted">Yükleniyor…</p>}
       {groups?.length === 0 && (
@@ -49,7 +52,7 @@ export default function GroupsPage() {
               <div>
                 <h2>{group.name}</h2>
                 <p className="muted">
-                  {GROUP_TYPE_LABELS[group.type]} · {group.memberCount} üye
+                  {GROUP_TYPE_LABELS[group.type]} · {group.memberCount} üye · Kod: {group.inviteCode}
                 </p>
               </div>
               {group.isClosed && <span className="badge">Kapalı</span>}
