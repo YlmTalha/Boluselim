@@ -5,6 +5,7 @@ import GroupsPage from './pages/GroupsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 import RequireAuth from './auth/RequireAuth.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
 
@@ -31,7 +32,10 @@ export default function App() {
         {/* Who is signed in; nothing while it is still being checked (kim giriş yaptı; kontrol sürerken boş) */}
         {user === undefined ? null : user ? (
           <div className="topbar-user">
-            <span className="muted">{user.name}</span>
+            {/* The name opens the profile page (ada tıklayınca profil sayfası açılır) */}
+            <Link to="/profile" className="muted">
+              {user.name}
+            </Link>
             <button type="button" className="link-button" onClick={handleLogout}>
               Çıkış yap
             </button>
@@ -48,6 +52,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <GroupsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <RequireAuth>
+                <ProfilePage />
               </RequireAuth>
             }
           />
