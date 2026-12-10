@@ -1,9 +1,11 @@
-// GroupsPage.jsx — "My groups": every group the signed-in user is a member of, and a form for a new one
-// (Gruplarım: giriş yapmış kullanıcının üye olduğu tüm gruplar ve yeni grup formu)
+// GroupsPage.jsx — "My groups": every group the signed-in user is a member of,
+// with forms to create a new group or join one with an invite code
+// (Gruplarım: giriş yapmış kullanıcının üye olduğu tüm gruplar; yeni grup ve davet koduyla katılma formları)
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { GROUP_TYPE_LABELS } from '../groupTypes.js';
 import CreateGroupForm from '../components/CreateGroupForm.jsx';
+import JoinGroupForm from '../components/JoinGroupForm.jsx';
 
 export default function GroupsPage() {
   // undefined = still loading, array = loaded (undefined = yükleniyor, dizi = yüklendi)
@@ -34,10 +36,25 @@ export default function GroupsPage() {
     setNotice(`"${group.name}" oluşturuldu. Davet kodu: ${group.inviteCode} — arkadaşlarına gönder.`);
   }
 
+  // The server answers the same way when you were already a member, so we check our own list:
+  // already there → only refresh its member count, otherwise add it to the top
+  // (Zaten üyeysen de server aynı cevabı verir; bu yüzden kendi listemize bakarız:
+  //  listedeyse sadece üye sayısını güncelle, değilse en üste ekle)
+  function handleJoined(group) {
+    const alreadyMember = groups?.some((g) => g.id === group.id);
+    setGroups((current) =>
+      alreadyMember ? current.map((g) => (g.id === group.id ? group : g)) : [group, ...(current ?? [])],
+    );
+    setNotice(alreadyMember ? `Zaten "${group.name}" grubunun üyesisin.` : `"${group.name}" grubuna katıldın.`);
+  }
+
   return (
     <section className="groups-page">
       <h1>Gruplarım</h1>
-      <CreateGroupForm onCreated={handleCreated} />
+      <div className="group-forms">
+        <CreateGroupForm onCreated={handleCreated} />
+        <JoinGroupForm onJoined={handleJoined} />
+      </div>
       {notice && <p className="notice">{notice}</p>}
       {error && <p className="error">{error}</p>}
       {!error && groups === undefined && <p className="muted">Yükleniyor…</p>}

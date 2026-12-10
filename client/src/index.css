@@ -192,7 +192,21 @@ button:disabled {
 .groups-page {
   display: grid;
   gap: 16px;
-  max-width: 640px;
+  max-width: 760px;
+}
+
+/* The two forms side by side; one under the other on a narrow screen
+   (İki form yan yana; dar ekranda alt alta) */
+.group-forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .groups-page h1 {
