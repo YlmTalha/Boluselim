@@ -2,9 +2,10 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
+import GoogleButton from '../auth/GoogleButton.jsx';
 
 export default function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -19,6 +20,17 @@ export default function LoginPage() {
   if (user) return <Navigate to={goTo} replace />;
 
   const handleChange = (event) => setForm({ ...form, [event.target.name]: event.target.value });
+
+  // Same for new and existing users: the server signs in, links or creates the account
+  // (Yeni ve eski kullanıcı için aynı: server giriş yapar, hesabı bağlar ya da oluşturur)
+  async function handleGoogle(credential) {
+    try {
+      await loginWithGoogle(credential);
+      navigate(goTo, { replace: true });
+    } catch (err) {
+      setError(err.status === 401 ? 'Google girişi doğrulanamadı, tekrar dene.' : err.message);
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault(); // stop the browser from reloading the page (tarayıcının sayfayı yenilemesini engelle)
@@ -63,6 +75,8 @@ export default function LoginPage() {
           {sending ? 'Giriş yapılıyor…' : 'Giriş yap'}
         </button>
       </form>
+      <div className="divider">veya</div>
+      <GoogleButton onCredential={handleGoogle} onError={setError} />
       <p>
         Hesabın yok mu? <Link to="/register">Kayıt ol</Link>
       </p>

@@ -34,6 +34,14 @@ export function AuthProvider({ children }) {
     return created;
   }, []);
 
+  // Google gives the browser an ID token; the server verifies it and sets our own login cookie
+  // (Google tarayıcıya bir ID token verir; server onu doğrular ve kendi giriş cookie'mizi koyar)
+  const loginWithGoogle = useCallback(async (credential) => {
+    const signedIn = await api('/auth/google', { method: 'POST', body: { credential } });
+    setUser(signedIn);
+    return signedIn;
+  }, []);
+
   const logout = useCallback(async () => {
     await api('/auth/logout', { method: 'POST' });
     setUser(null);
@@ -41,7 +49,10 @@ export function AuthProvider({ children }) {
 
   // useMemo: the value only changes when the user changes, so pages do not re-render for nothing
   // (değer sadece kullanıcı değişince değişir; sayfalar boşuna yeniden çizilmez)
-  const value = useMemo(() => ({ user, setUser, login, register, logout }), [user, login, register, logout]);
+  const value = useMemo(
+    () => ({ user, setUser, login, loginWithGoogle, register, logout }),
+    [user, login, loginWithGoogle, register, logout],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

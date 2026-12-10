@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
+import GoogleButton from '../auth/GoogleButton.jsx';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,7 +28,7 @@ const SERVER_FIELD_MESSAGES = {
 };
 
 export default function RegisterPage() {
-  const { user, register } = useAuth();
+  const { user, register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -39,6 +40,17 @@ export default function RegisterPage() {
   // One handler for every input; the input's name says which field changes
   // (Tüm input'lar için tek handler; input'un name'i hangi alanın değiştiğini söyler)
   const handleChange = (event) => setForm({ ...form, [event.target.name]: event.target.value });
+
+  // Same for new and existing users: the server signs in, links or creates the account
+  // (Yeni ve eski kullanıcı için aynı: server giriş yapar, hesabı bağlar ya da oluşturur)
+  async function handleGoogle(credential) {
+    try {
+      await loginWithGoogle(credential);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setErrors({ form: err.status === 401 ? 'Google girişi doğrulanamadı, tekrar dene.' : err.message });
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault(); // stop the browser from reloading the page (tarayıcının sayfayı yenilemesini engelle)
@@ -96,6 +108,8 @@ export default function RegisterPage() {
           {sending ? 'Kaydediliyor…' : 'Kayıt ol'}
         </button>
       </form>
+      <div className="divider">veya</div>
+      <GoogleButton onCredential={handleGoogle} onError={(message) => setErrors({ form: message })} />
       <p>
         Zaten hesabın var mı? <Link to="/login">Giriş yap</Link>
       </p>

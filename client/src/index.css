@@ -125,3 +125,26 @@ button:disabled {
   color: var(--accent);
   font-weight: 500;
 }
+
+/* "veya" line between the form and the Google button (form ile Google butonu arasındaki "veya" çizgisi) */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+
+.google-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
