@@ -10,7 +10,7 @@ Web Programming – Fall 2026 · Final Project · Talha Yılmaz (230408032)
 
 | Layer | Technology |
 |---|---|
-| Front end | React 18 + Vite, React Router, Context API, Zustand, Recharts |
+| Front end | React 19 + Vite, React Router, Context API, Zustand, Recharts |
 | Back end | Node.js (LTS) + Express 5 (ES modules) |
 | Database | PostgreSQL (Docker Compose), `pg` |
 | Auth | bcrypt, JWT in an httpOnly cookie, Google Identity Services |
