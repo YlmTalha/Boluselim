@@ -2,6 +2,7 @@
 // with forms to create a new group or join one with an invite code
 // (Gruplarım: giriş yapmış kullanıcının üye olduğu tüm gruplar; yeni grup ve davet koduyla katılma formları)
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../api.js';
 import { GROUP_TYPE_LABELS } from '../groupTypes.js';
 import CreateGroupForm from '../components/CreateGroupForm.jsx';
@@ -67,7 +68,12 @@ export default function GroupsPage() {
             // key: React uses it to tell the list items apart (React liste elemanlarını ayırt etmek için kullanır)
             <li key={group.id} className="card group-card">
               <div>
-                <h2>{group.name}</h2>
+                <h2>
+                  {/* The whole card opens the group page (kartın tamamı grup sayfasını açar) */}
+                  <Link to={`/groups/${group.id}`} className="card-link">
+                    {group.name}
+                  </Link>
+                </h2>
                 <p className="muted">
                   {GROUP_TYPE_LABELS[group.type]} · {group.memberCount} üye · Kod: {group.inviteCode}
                 </p>

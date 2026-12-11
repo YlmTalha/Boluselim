@@ -240,3 +240,95 @@ button:disabled {
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
+
+/* Group cards are links; the ::after layer makes the whole card clickable
+   (Grup kartları link; ::after katmanı kartın tamamını tıklanabilir yapar) */
+.group-card {
+  position: relative;
+}
+
+.card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.group-card:hover {
+  border-color: var(--accent);
+}
+
+/* Group page (grup sayfası) */
+.group-page {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+
+.group-page h1,
+.group-page h2 {
+  margin: 0;
+}
+
+.back-link {
+  text-decoration: none;
+}
+
+.group-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.group-header p {
+  margin: 4px 0 0;
+}
+
+.invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.small-label {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.invite-code {
+  margin: 4px 0 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.member-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.member p {
+  margin: 0 0 4px;
+}
+
+.member-name {
+  font-weight: 600;
+}
+
+.member-bank {
+  font-size: 0.9rem;
+}
+
+.iban {
+  font-variant-numeric: tabular-nums;
+}

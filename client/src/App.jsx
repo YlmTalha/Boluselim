@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+import GroupPage from './pages/GroupPage.jsx';
 import RequireAuth from './auth/RequireAuth.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
 
@@ -52,6 +53,15 @@ export default function App() {
             element={
               <RequireAuth>
                 <GroupsPage />
+              </RequireAuth>
+            }
+          />
+          {/* ":groupId" is a URL parameter, read with useParams() (URL parametresi, useParams() ile okunur) */}
+          <Route
+            path="/groups/:groupId"
+            element={
+              <RequireAuth>
+                <GroupPage />
               </RequireAuth>
             }
           />

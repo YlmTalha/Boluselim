@@ -1,0 +1,105 @@
+// GroupPage.jsx — one group: its invite code and its members with their bank details
+// (tek bir grup: davet kodu ve banka bilgileriyle üyeleri)
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { api } from '../api.js';
+import { GROUP_TYPE_LABELS } from '../groupTypes.js';
+import { formatIban } from '../iban.js';
+
+export default function GroupPage() {
+  // The id comes from the address: /groups/12 → "12" (id adresten gelir)
+  const { groupId } = useParams();
+  // undefined = loading, null = not found, object = the group (undefined = yükleniyor, null = bulunamadı)
+  const [group, setGroup] = useState(undefined);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+    setGroup(undefined);
+    setError('');
+    api(`/groups/${groupId}`)
+      .then((found) => {
+        if (!ignore) setGroup(found);
+      })
+      .catch((err) => {
+        if (ignore) return;
+        // 404 for a group that does not exist AND for one you are not a member of
+        // (404 hem olmayan grup hem de üyesi olmadığın grup için gelir)
+        if (err.status === 404) setGroup(null);
+        else setError(err.message);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [groupId]); // load again when the address changes (adres değişince tekrar yükle)
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(group.inviteCode);
+      setCopied(true);
+    } catch {
+      setCopied(false); // the browser did not allow it; the code is still on the screen (tarayıcı izin vermedi)
+    }
+  }
+
+  if (error) return <p className="error">{error}</p>;
+  if (group === undefined) return <p className="muted">Yükleniyor…</p>;
+  if (group === null) {
+    return (
+      <section className="card narrow">
+        <h1>Grup bulunamadı</h1>
+        <p className="muted">Bu grup yok ya da üyesi değilsin.</p>
+        <Link to="/">Gruplarıma dön</Link>
+      </section>
+    );
+  }
+
+  return (
+    <section className="group-page">
+      <Link to="/" className="back-link">
+        ← Gruplarım
+      </Link>
+      <header className="group-header">
+        <div>
+          <h1>{group.name}</h1>
+          <p className="muted">
+            {GROUP_TYPE_LABELS[group.type]} · {group.memberCount} üye
+          </p>
+        </div>
+        {group.isClosed && <span className="badge">Kapalı</span>}
+      </header>
+
+      {!group.isClosed && (
+        <div className="card invite">
+          <div>
+            <p className="muted small-label">Davet kodu</p>
+            <p className="invite-code">{group.inviteCode}</p>
+          </div>
+          <button type="button" onClick={copyCode}>
+            {copied ? 'Kopyalandı' : 'Kodu kopyala'}
+          </button>
+        </div>
+      )}
+
+      <h2>Üyeler</h2>
+      <ul className="member-list">
+        {group.members.map((member) => (
+          <li key={member.id} className="card member">
+            <p className="member-name">{member.name}</p>
+            <p className="muted">{member.email}</p>
+            {member.iban ? (
+              <p className="member-bank">
+                {member.accountHolder} · {member.bank ?? 'Banka bilinmiyor'}
+                <br />
+                <span className="iban">{formatIban(member.iban)}</span>
+              </p>
+            ) : (
+              <p className="muted">IBAN eklememiş</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
