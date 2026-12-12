@@ -404,3 +404,56 @@ button.secondary {
   padding: 0;
   accent-color: var(--accent);
 }
+
+/* Expense list (harcama listesi) */
+.month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.month-bar h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.month-bar button {
+  padding: 6px 14px;
+}
+
+.month-total {
+  margin: 16px 0 8px;
+}
+
+.expense-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.expense {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.expense p {
+  margin: 0;
+}
+
+.expense-title {
+  font-weight: 600;
+}
+
+.expense-amounts {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.expense-amount {
+  font-weight: 600;
+}

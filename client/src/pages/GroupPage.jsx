@@ -7,6 +7,7 @@ import { GROUP_TYPE_LABELS } from '../groupTypes.js';
 import { formatIban } from '../iban.js';
 import LeaveGroup from '../components/LeaveGroup.jsx';
 import AddExpenseForm from '../components/AddExpenseForm.jsx';
+import ExpenseList from '../components/ExpenseList.jsx';
 import { formatTL } from '../money.js';
 
 export default function GroupPage() {
@@ -17,6 +18,7 @@ export default function GroupPage() {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -47,9 +49,10 @@ export default function GroupPage() {
     }
   }
 
-  // The list of expenses comes on Gün 9; for now a short message confirms the save
-  // (Harcama listesi Gün 9'da geliyor; şimdilik kısa bir mesaj kaydı doğrular)
+  // A short message confirms the save, and the list below loads again
+  // (Kısa bir mesaj kaydı doğrular ve aşağıdaki liste tekrar yüklenir)
   function handleAdded(expense) {
+    setReloadKey((key) => key + 1);
     const moved = expense.period !== expense.expenseDate.slice(0, 7);
     setNotice(
       `"${expense.description}" eklendi: ${formatTL(expense.amountCents)}.` +
@@ -98,6 +101,8 @@ export default function GroupPage() {
 
       {!group.isClosed && <AddExpenseForm group={group} onAdded={handleAdded} />}
       {notice && <p className="notice">{notice}</p>}
+
+      <ExpenseList group={group} reloadKey={reloadKey} />
 
       <h2>Üyeler</h2>
       <ul className="member-list">
