@@ -332,3 +332,31 @@ button:disabled {
 .iban {
   font-variant-numeric: tabular-nums;
 }
+
+/* Leaving a group (gruptan ayrılma) */
+.leave-group {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.leave-group p {
+  margin: 0 0 12px;
+}
+
+.button-row {
+  display: flex;
+  gap: 12px;
+}
+
+button.danger {
+  background: var(--danger);
+}
+
+button.secondary {
+  background: var(--border);
+  color: var(--text);
+}
+
+.danger-text {
+  color: var(--danger);
+}

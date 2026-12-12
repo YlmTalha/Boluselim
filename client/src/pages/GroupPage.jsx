@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router';
 import { api } from '../api.js';
 import { GROUP_TYPE_LABELS } from '../groupTypes.js';
 import { formatIban } from '../iban.js';
+import LeaveGroup from '../components/LeaveGroup.jsx';
 
 export default function GroupPage() {
   // The id comes from the address: /groups/12 → "12" (id adresten gelir)
@@ -100,6 +101,8 @@ export default function GroupPage() {
           </li>
         ))}
       </ul>
+
+      <LeaveGroup group={group} />
     </section>
   );
 }
