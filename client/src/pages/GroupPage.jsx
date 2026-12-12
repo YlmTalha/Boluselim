@@ -6,6 +6,8 @@ import { api } from '../api.js';
 import { GROUP_TYPE_LABELS } from '../groupTypes.js';
 import { formatIban } from '../iban.js';
 import LeaveGroup from '../components/LeaveGroup.jsx';
+import AddExpenseForm from '../components/AddExpenseForm.jsx';
+import { formatTL } from '../money.js';
 
 export default function GroupPage() {
   // The id comes from the address: /groups/12 → "12" (id adresten gelir)
@@ -14,6 +16,7 @@ export default function GroupPage() {
   const [group, setGroup] = useState(undefined);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     let ignore = false;
@@ -42,6 +45,16 @@ export default function GroupPage() {
     } catch {
       setCopied(false); // the browser did not allow it; the code is still on the screen (tarayıcı izin vermedi)
     }
+  }
+
+  // The list of expenses comes on Gün 9; for now a short message confirms the save
+  // (Harcama listesi Gün 9'da geliyor; şimdilik kısa bir mesaj kaydı doğrular)
+  function handleAdded(expense) {
+    const moved = expense.period !== expense.expenseDate.slice(0, 7);
+    setNotice(
+      `"${expense.description}" eklendi: ${formatTL(expense.amountCents)}.` +
+        (moved ? ` O ay kapatıldığı için ${expense.period} ayına sayıldı.` : ''),
+    );
   }
 
   if (error) return <p className="error">{error}</p>;
@@ -82,6 +95,9 @@ export default function GroupPage() {
           </button>
         </div>
       )}
+
+      {!group.isClosed && <AddExpenseForm group={group} onAdded={handleAdded} />}
+      {notice && <p className="notice">{notice}</p>}
 
       <h2>Üyeler</h2>
       <ul className="member-list">
