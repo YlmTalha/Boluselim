@@ -459,18 +459,8 @@ button.secondary {
 }
 
 /* Edit link inside the expense list (harcama listesindeki düzenle bağlantısı) */
-button.link-button {
-  background: none;
-  border: none;
-  padding: 0;
+.expense-amounts .link-button {
   margin-top: 4px;
-  color: var(--accent);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-button.link-button:hover {
-  text-decoration: underline;
 }
 
 .expense-editing {
@@ -480,4 +470,14 @@ button.link-button:hover {
 
 .expense-editing .form.card {
   margin: 0;
+}
+
+/* Delete inside the edit form (düzenleme formundaki silme) */
+.button-row .push-right {
+  margin-left: auto;
+  align-self: center;
+}
+
+.delete-confirm p {
+  margin: 0 0 8px;
 }

@@ -59,6 +59,14 @@ export default function ExpenseList({ group, reloadKey }) {
     setNotice('');
   }
 
+  // After a delete the month loads again, so the totals are right
+  // (Silmeden sonra ay tekrar yüklenir; toplamlar doğru olur)
+  function handleDeleted(deleted) {
+    setEditingId(null);
+    setChanges((count) => count + 1);
+    setNotice(`"${deleted.description}" silindi.`);
+  }
+
   // After an edit the month loads again: a new date may move the expense to another month
   // (Düzenlemeden sonra ay tekrar yüklenir: yeni tarih harcamayı başka aya taşıyabilir)
   function handleSaved(saved) {
@@ -109,7 +117,13 @@ export default function ExpenseList({ group, reloadKey }) {
               if (e.id === editingId) {
                 return (
                   <li key={e.id} className="expense-editing">
-                    <ExpenseForm group={group} expense={e} onSaved={handleSaved} onCancel={() => setEditingId(null)} />
+                    <ExpenseForm
+                      group={group}
+                      expense={e}
+                      onSaved={handleSaved}
+                      onCancel={() => setEditingId(null)}
+                      onDeleted={handleDeleted}
+                    />
                   </li>
                 );
               }

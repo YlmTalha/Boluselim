@@ -14,10 +14,11 @@ const todayInTurkey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe
 const centsToText = (cents) => (cents / 100).toFixed(2).replace('.', ',');
 
 // Without `expense` it adds a new one; with `expense` it edits that one.
-// onSaved(expense) is called after the server saved it; onCancel closes the edit form.
+// onSaved(expense) is called after the server saved it; onCancel closes the edit form;
+// onDeleted(expense) is called after the server deleted it.
 // (`expense` yoksa yeni harcama ekler, varsa onu düzenler. onSaved server kaydettikten sonra
-//  çağrılır; onCancel düzenleme formunu kapatır.)
-export default function ExpenseForm({ group, expense, onSaved, onCancel }) {
+//  çağrılır; onCancel düzenleme formunu kapatır; onDeleted server sildikten sonra çağrılır.)
+export default function ExpenseForm({ group, expense, onSaved, onCancel, onDeleted }) {
   const { user } = useAuth();
   const editing = Boolean(expense);
   // The form starts with the saved values when editing (düzenlerken form kayıtlı değerlerle başlar)
@@ -40,6 +41,7 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel }) {
   const [form, setForm] = useState(editing ? savedForm : emptyForm);
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const handleChange = (event) => setForm({ ...form, [event.target.name]: event.target.value });
 
@@ -72,6 +74,21 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel }) {
     if (err.status === 403) return 'Bu harcamayı sadece ekleyen kişi değiştirebilir.';
     if (err.status === 404) return 'Bu harcama artık yok; sayfayı yenile.';
     return err.message;
+  }
+
+  // Deletes the expense after a second click; its shares go with it on the server
+  // (İkinci tıklamadan sonra harcamayı siler; payları da server'da onunla silinir)
+  async function handleDelete() {
+    setSending(true);
+    setErrors({});
+    try {
+      await api(`/groups/${group.id}/expenses/${expense.id}`, { method: 'DELETE' }); // 204, no body (gövde yok)
+      onDeleted(expense);
+    } catch (err) {
+      setErrors({ form: errorText(err).replace('değiştirilemez', 'silinemez') });
+      setConfirmingDelete(false);
+      setSending(false);
+    }
   }
 
   async function handleSubmit(event) {
@@ -165,7 +182,21 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel }) {
       </fieldset>
 
       {errors.form && <p className="error">{errors.form}</p>}
-      {editing ? (
+      {editing && confirmingDelete && (
+        // Two steps instead of a browser pop-up (tarayıcı penceresi yerine iki adım)
+        <div className="delete-confirm">
+          <p>Bu harcama herkesin hesabından silinecek. Emin misin?</p>
+          <div className="button-row">
+            <button type="button" className="danger" onClick={handleDelete} disabled={sending}>
+              {sending ? 'Siliniyor…' : 'Evet, sil'}
+            </button>
+            <button type="button" className="secondary" onClick={() => setConfirmingDelete(false)} disabled={sending}>
+              Vazgeç
+            </button>
+          </div>
+        </div>
+      )}
+      {editing && !confirmingDelete && (
         <div className="button-row">
           <button type="submit" disabled={sending}>
             {sending ? 'Kaydediliyor…' : 'Değişiklikleri kaydet'}
@@ -173,8 +204,12 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel }) {
           <button type="button" className="secondary" onClick={onCancel} disabled={sending}>
             Vazgeç
           </button>
+          <button type="button" className="link-button danger-text push-right" onClick={() => setConfirmingDelete(true)} disabled={sending}>
+            Harcamayı sil
+          </button>
         </div>
-      ) : (
+      )}
+      {!editing && (
         <button type="submit" disabled={sending}>
           {sending ? 'Ekleniyor…' : 'Harcamayı ekle'}
         </button>
