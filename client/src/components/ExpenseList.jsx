@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { CATEGORY_LABELS } from '../categories.js';
 import { formatTL } from '../money.js';
+import ExpenseForm from './ExpenseForm.jsx';
 
 // "2026-12" for this month in Türkiye (Türkiye'de bu ay)
 const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date()).slice(0, 7);
@@ -31,10 +32,12 @@ export default function ExpenseList({ group, reloadKey }) {
   const [period, setPeriod] = useState(thisMonth);
   const [expenses, setExpenses] = useState(undefined);
   const [error, setError] = useState('');
+  const [editingId, setEditingId] = useState(null); // the expense whose form is open (formu açık olan harcama)
+  const [notice, setNotice] = useState('');
+  const [changes, setChanges] = useState(0); // counts saved edits, so the month loads again (kayıtlı düzenlemeleri sayar; ay tekrar yüklenir)
 
   useEffect(() => {
     let ignore = false;
-    setExpenses(undefined);
     setError('');
     api(`/groups/${group.id}/expenses?period=${period}`)
       .then((list) => {
@@ -46,7 +49,26 @@ export default function ExpenseList({ group, reloadKey }) {
     return () => {
       ignore = true;
     };
-  }, [group.id, period, reloadKey]);
+  }, [group.id, period, reloadKey, changes]);
+
+  // Going to another month closes the form and clears the old list (başka aya geçince form kapanır, eski liste temizlenir)
+  function changeMonth(count) {
+    setPeriod(addMonths(period, count));
+    setExpenses(undefined);
+    setEditingId(null);
+    setNotice('');
+  }
+
+  // After an edit the month loads again: a new date may move the expense to another month
+  // (Düzenlemeden sonra ay tekrar yüklenir: yeni tarih harcamayı başka aya taşıyabilir)
+  function handleSaved(saved) {
+    setEditingId(null);
+    setChanges((count) => count + 1);
+    setNotice(
+      `"${saved.description}" güncellendi.` + (saved.period !== period ? ` Artık ${monthName(saved.period)} ayında.` : ''),
+    );
+  }
+
 
   const nameOf = (id) => group.members.find((m) => m.id === id)?.name ?? 'Eski üye';
   // reduce adds up the list (reduce listeyi toplar)
@@ -57,14 +79,14 @@ export default function ExpenseList({ group, reloadKey }) {
   return (
     <section className="card expenses">
       <header className="month-bar">
-        <button type="button" className="secondary" onClick={() => setPeriod(addMonths(period, -1))} aria-label="Önceki ay">
+        <button type="button" className="secondary" onClick={() => changeMonth(-1)} aria-label="Önceki ay">
           ←
         </button>
         <h2>{monthName(period)}</h2>
         <button
           type="button"
           className="secondary"
-          onClick={() => setPeriod(addMonths(period, 1))}
+          onClick={() => changeMonth(1)}
           disabled={period >= thisMonth()} // no expenses in the future (gelecekte harcama olmaz)
           aria-label="Sonraki ay"
         >
@@ -72,6 +94,7 @@ export default function ExpenseList({ group, reloadKey }) {
         </button>
       </header>
 
+      {notice && <p className="notice">{notice}</p>}
       {error && <p className="error">{error}</p>}
       {!error && expenses === undefined && <p className="muted">Yükleniyor…</p>}
       {expenses?.length === 0 && <p className="muted">Bu ay harcama yok.</p>}
@@ -83,6 +106,16 @@ export default function ExpenseList({ group, reloadKey }) {
           <ul className="expense-list">
             {expenses.map((e) => {
               const myShare = e.shares.find((s) => s.userId === user.id);
+              if (e.id === editingId) {
+                return (
+                  <li key={e.id} className="expense-editing">
+                    <ExpenseForm group={group} expense={e} onSaved={handleSaved} onCancel={() => setEditingId(null)} />
+                  </li>
+                );
+              }
+              // Only the person who added it may change it, and not in a closed group
+              // (Sadece ekleyen kişi değiştirebilir; kapalı grupta değiştirilemez)
+              const canEdit = e.createdBy === user.id && !group.isClosed;
               return (
                 <li key={e.id} className="expense">
                   <div>
@@ -97,6 +130,18 @@ export default function ExpenseList({ group, reloadKey }) {
                   <div className="expense-amounts">
                     <p className="expense-amount">{formatTL(e.amountCents)}</p>
                     <p className="muted">{myShare ? `payın ${formatTL(myShare.shareCents)}` : 'sana düşmüyor'}</p>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => {
+                          setEditingId(e.id);
+                          setNotice('');
+                        }}
+                      >
+                        Düzenle
+                      </button>
+                    )}
                   </div>
                 </li>
               );

@@ -6,7 +6,7 @@ import { api } from '../api.js';
 import { GROUP_TYPE_LABELS } from '../groupTypes.js';
 import { formatIban } from '../iban.js';
 import LeaveGroup from '../components/LeaveGroup.jsx';
-import AddExpenseForm from '../components/AddExpenseForm.jsx';
+import ExpenseForm from '../components/ExpenseForm.jsx';
 import ExpenseList from '../components/ExpenseList.jsx';
 import { formatTL } from '../money.js';
 
@@ -99,7 +99,7 @@ export default function GroupPage() {
         </div>
       )}
 
-      {!group.isClosed && <AddExpenseForm group={group} onAdded={handleAdded} />}
+      {!group.isClosed && <ExpenseForm group={group} onSaved={handleAdded} />}
       {notice && <p className="notice">{notice}</p>}
 
       <ExpenseList group={group} reloadKey={reloadKey} />

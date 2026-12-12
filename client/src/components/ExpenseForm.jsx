@@ -1,5 +1,5 @@
-// AddExpenseForm.jsx — add an expense to a group; it is split equally among the chosen members
-// (gruba harcama ekle; seçilen üyeler arasında eşit bölünür)
+// ExpenseForm.jsx — add an expense to a group, or edit one; it is split equally among the chosen members
+// (gruba harcama ekle ya da birini düzenle; seçilen üyeler arasında eşit bölünür)
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -10,9 +10,25 @@ import { formatTL, splitEqually, toCents } from '../money.js';
 // (Türkiye'de bugünün tarihi; <input type="date"> bu biçimi kullanır)
 const todayInTurkey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 
-// onAdded(expense) is called after the server saved it (server kaydettikten sonra çağrılır)
-export default function AddExpenseForm({ group, onAdded }) {
+// 15050 → "150,50", the way the user types an amount (kullanıcının tutarı yazdığı biçim)
+const centsToText = (cents) => (cents / 100).toFixed(2).replace('.', ',');
+
+// Without `expense` it adds a new one; with `expense` it edits that one.
+// onSaved(expense) is called after the server saved it; onCancel closes the edit form.
+// (`expense` yoksa yeni harcama ekler, varsa onu düzenler. onSaved server kaydettikten sonra
+//  çağrılır; onCancel düzenleme formunu kapatır.)
+export default function ExpenseForm({ group, expense, onSaved, onCancel }) {
   const { user } = useAuth();
+  const editing = Boolean(expense);
+  // The form starts with the saved values when editing (düzenlerken form kayıtlı değerlerle başlar)
+  const savedForm = () => ({
+    description: expense.description,
+    amount: centsToText(expense.amountCents),
+    category: expense.category,
+    expenseDate: expense.expenseDate,
+    paidBy: expense.paidBy,
+    participantIds: expense.shares.map((s) => s.userId),
+  });
   const emptyForm = () => ({
     description: '',
     amount: '',
@@ -21,7 +37,7 @@ export default function AddExpenseForm({ group, onAdded }) {
     paidBy: user.id, // you, unless you pick someone else (başkasını seçmezsen sen)
     participantIds: group.members.map((m) => m.id), // everyone shares it by default (varsayılan: herkes paylaşır)
   });
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(editing ? savedForm : emptyForm);
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
 
@@ -50,6 +66,14 @@ export default function AddExpenseForm({ group, onAdded }) {
     return found;
   }
 
+  // Turkish messages for the answers the server can give (server'ın verebileceği cevaplar için Türkçe mesajlar)
+  function errorText(err) {
+    if (err.status === 409) return `Bu ay hesaplaşılıp kapatılmış, harcama ${editing ? 'değiştirilemez' : 'eklenemez'}.`;
+    if (err.status === 403) return 'Bu harcamayı sadece ekleyen kişi değiştirebilir.';
+    if (err.status === 404) return 'Bu harcama artık yok; sayfayı yenile.';
+    return err.message;
+  }
+
   async function handleSubmit(event) {
     event.preventDefault(); // stop the browser from reloading the page (tarayıcının sayfayı yenilemesini engelle)
     const found = validate();
@@ -57,8 +81,9 @@ export default function AddExpenseForm({ group, onAdded }) {
     if (Object.keys(found).length > 0) return;
     setSending(true);
     try {
-      const expense = await api(`/groups/${group.id}/expenses`, {
-        method: 'POST',
+      // POST creates, PATCH changes the saved one (POST oluşturur, PATCH kayıtlıyı değiştirir)
+      const saved = await api(editing ? `/groups/${group.id}/expenses/${expense.id}` : `/groups/${group.id}/expenses`, {
+        method: editing ? 'PATCH' : 'POST',
         body: {
           description: form.description.trim(),
           amount: form.amount.trim(), // the server turns it into kuruş itself (server kuruşa kendisi çevirir)
@@ -68,10 +93,10 @@ export default function AddExpenseForm({ group, onAdded }) {
           participantIds: form.participantIds,
         },
       });
-      setForm(emptyForm());
-      onAdded(expense);
+      if (!editing) setForm(emptyForm());
+      onSaved(saved);
     } catch (err) {
-      setErrors({ form: err.status === 409 ? 'Bu ay hesaplaşılıp kapatılmış, harcama eklenemez.' : err.message });
+      setErrors({ form: errorText(err) });
     } finally {
       setSending(false);
     }
@@ -79,7 +104,7 @@ export default function AddExpenseForm({ group, onAdded }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="form card">
-      <h2>Harcama ekle</h2>
+      <h2>{editing ? 'Harcamayı düzenle' : 'Harcama ekle'}</h2>
       <div className="form-row">
         <label>
           Açıklama
@@ -140,9 +165,20 @@ export default function AddExpenseForm({ group, onAdded }) {
       </fieldset>
 
       {errors.form && <p className="error">{errors.form}</p>}
-      <button type="submit" disabled={sending}>
-        {sending ? 'Ekleniyor…' : 'Harcamayı ekle'}
-      </button>
+      {editing ? (
+        <div className="button-row">
+          <button type="submit" disabled={sending}>
+            {sending ? 'Kaydediliyor…' : 'Değişiklikleri kaydet'}
+          </button>
+          <button type="button" className="secondary" onClick={onCancel} disabled={sending}>
+            Vazgeç
+          </button>
+        </div>
+      ) : (
+        <button type="submit" disabled={sending}>
+          {sending ? 'Ekleniyor…' : 'Harcamayı ekle'}
+        </button>
+      )}
       {preview.length > 0 && (
         <p className="muted small-note">
           {formatTL(amountCents)} · {preview.length} kişiye bölünecek, ödeyen: {nameOf(Number(form.paidBy))}

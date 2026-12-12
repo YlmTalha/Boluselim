@@ -457,3 +457,27 @@ button.secondary {
 .expense-amount {
   font-weight: 600;
 }
+
+/* Edit link inside the expense list (harcama listesindeki düzenle bağlantısı) */
+button.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-top: 4px;
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+button.link-button:hover {
+  text-decoration: underline;
+}
+
+.expense-editing {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.expense-editing .form.card {
+  margin: 0;
+}
