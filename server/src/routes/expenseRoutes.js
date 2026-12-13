@@ -5,29 +5,16 @@ import { query, withTransaction } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { splitEqually, toCents } from '../split.js';
 import { CATEGORIES, todayInTurkey, isRealDate, publicExpense } from '../expenses.js';
+import { requireMember } from '../groups.js';
 
 // mergeParams: true lets this router read :groupId from the path it is mounted on
 // (mergeParams: true, bu router'ın bağlandığı yoldaki :groupId'yi okumasını sağlar)
 const router = Router({ mergeParams: true });
 router.use(requireAuth);
 
-// Every route here first checks that the group exists and that you are a member; otherwise 404,
-// like the group routes. The group row is kept in req.group for the route.
-// (Buradaki her route önce grubun var olduğunu ve üye olduğunu kontrol eder; değilse grup route'larındaki
-//  gibi 404. Grup satırı route için req.group'ta tutulur.)
-router.use(async (req, res, next) => {
-  const id = Number(req.params.groupId);
-  if (!Number.isInteger(id) || id < 1 || id > 2147483647) return res.status(404).json({ error: 'Group not found' });
-  const { rows } = await query(
-    `SELECT g.* FROM groups g
-       JOIN group_members me ON me.group_id = g.id AND me.user_id = $2
-      WHERE g.id = $1`,
-    [id, req.userId]
-  );
-  if (!rows[0]) return res.status(404).json({ error: 'Group not found' });
-  req.group = rows[0];
-  next();
-});
+// Every route here first checks that you are a member of the group (see groups.js)
+// (Buradaki her route önce grubun üyesi olduğunu kontrol eder — bkz. groups.js)
+router.use(requireMember);
 
 // Checks a full set of expense fields and returns { details, values }. Used by POST and by PATCH
 // (where the unchanged fields are filled in from the saved expense first).

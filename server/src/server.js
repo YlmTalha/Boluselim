@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import groupRoutes from './routes/groupRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
+import settlementRoutes from './routes/settlementRoutes.js';
 
 // Configuration from environment variables, with defaults (ortam değişkenlerinden ayarlar, varsayılanlarla)
 const PORT = process.env.PORT || 3000;
@@ -43,6 +44,9 @@ app.use('/api/groups', groupRoutes);
 
 // Expense routes of one group (bir grubun harcama route'ları)
 app.use('/api/groups/:groupId/expenses', expenseRoutes);
+
+// Settlement of one group: who owes whom (bir grubun hesaplaşması: kim kime borçlu)
+app.use('/api/groups/:groupId/settlement', settlementRoutes);
 
 // 404 for any unknown /api path (bilinmeyen her /api adresi için 404)
 app.use('/api', (req, res) => {

@@ -1,5 +1,6 @@
 // groups.js — helpers shared by the group routes (grup route'larının ortak yardımcıları)
 import { randomInt } from 'node:crypto';
+import { query } from './db.js';
 
 export const GROUP_TYPES = ['house', 'trip', 'event', 'other'];
 
@@ -28,4 +29,22 @@ export function publicGroup(row) {
     createdAt: row.created_at,
     memberCount: row.member_count === undefined ? undefined : Number(row.member_count),
   };
+}
+
+// Middleware for routes under /api/groups/:groupId/…: checks that the group exists and that you are
+// a member; otherwise 404, like the group routes. The group row is kept in req.group for the route.
+// (/api/groups/:groupId/… altındaki route'lar için middleware: grubun var olduğunu ve üye olduğunu kontrol
+//  eder; değilse grup route'larındaki gibi 404. Grup satırı route için req.group'ta tutulur.)
+export async function requireMember(req, res, next) {
+  const id = Number(req.params.groupId);
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) return res.status(404).json({ error: 'Group not found' });
+  const { rows } = await query(
+    `SELECT g.* FROM groups g
+       JOIN group_members me ON me.group_id = g.id AND me.user_id = $2
+      WHERE g.id = $1`,
+    [id, req.userId]
+  );
+  if (!rows[0]) return res.status(404).json({ error: 'Group not found' });
+  req.group = rows[0];
+  next();
 }
