@@ -1,25 +1,13 @@
 // ExpenseList.jsx — the group's expenses month by month, with the month's total and your share
 // (grubun harcamaları ay ay; ayın toplamı ve senin payınla)
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { CATEGORY_LABELS } from '../categories.js';
 import { formatTL } from '../money.js';
 import ExpenseForm from './ExpenseForm.jsx';
-
-// "2026-12" for this month in Türkiye (Türkiye'de bu ay)
-const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date()).slice(0, 7);
-
-// "2026-12" + 1 → "2027-01" (works across years) (yıl geçişinde de çalışır)
-function addMonths(period, count) {
-  const [year, month] = period.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1 + count, 1));
-  return date.toISOString().slice(0, 7);
-}
-
-// "2026-12" → "Aralık 2026"
-const monthName = (period) =>
-  new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${period}-01T00:00:00Z`));
+import { addMonths, monthName, thisMonth } from '../months.js';
 
 // "2026-12-09" → "9 Ara" (short date) (kısa tarih)
 const shortDate = (day) =>
@@ -102,6 +90,12 @@ export default function ExpenseList({ group, reloadKey }) {
         </button>
       </header>
 
+      {/* A house settles month by month, other groups once for everything (ev ay ay, diğer gruplar bir kez hesaplaşır) */}
+      <p className="settle-link">
+        <Link to={`/groups/${group.id}/settlement${group.type === 'house' ? `?period=${period}` : ''}`}>
+          {group.type === 'house' ? 'Bu ayın hesaplaşması →' : 'Hesaplaşma →'}
+        </Link>
+      </p>
       {notice && <p className="notice">{notice}</p>}
       {error && <p className="error">{error}</p>}
       {!error && expenses === undefined && <p className="muted">Yükleniyor…</p>}

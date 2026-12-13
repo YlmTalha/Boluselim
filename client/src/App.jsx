@@ -7,6 +7,7 @@ import RegisterPage from './pages/RegisterPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import GroupPage from './pages/GroupPage.jsx';
+import SettlementPage from './pages/SettlementPage.jsx';
 import RequireAuth from './auth/RequireAuth.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
 
@@ -62,6 +63,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <GroupPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/groups/:groupId/settlement"
+            element={
+              <RequireAuth>
+                <SettlementPage />
               </RequireAuth>
             }
           />

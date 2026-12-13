@@ -481,3 +481,101 @@ button.secondary {
 .delete-confirm p {
   margin: 0 0 8px;
 }
+
+/* Settlement page (hesaplaşma sayfası) */
+.settle-link {
+  margin: 12px 0 0;
+}
+
+.settle-status {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.balance-list,
+.transfer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.balance-list.card {
+  padding: 8px 24px;
+}
+
+.balance-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.balance-list li:first-child {
+  border-top: none;
+}
+
+.balance-list p {
+  margin: 0;
+}
+
+.balance {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance.plus {
+  color: #1e6b3a;
+}
+
+.balance.minus {
+  color: var(--danger);
+}
+
+.transfer-list {
+  display: grid;
+  gap: 12px;
+}
+
+.transfer.mine {
+  border-color: var(--accent);
+}
+
+.transfer p {
+  margin: 0;
+}
+
+.transfer-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.transfer-amount {
+  font-weight: 600;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.copy-iban {
+  margin-left: 12px;
+}
+
+.transfer-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.badge.paid {
+  background: #e7f6ec;
+  color: #1e6b3a;
+}
+
+.settle-box p {
+  margin: 0 0 12px;
+}
