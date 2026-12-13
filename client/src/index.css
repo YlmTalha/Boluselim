@@ -579,3 +579,42 @@ button.secondary {
 .settle-box p {
   margin: 0 0 12px;
 }
+
+/* Category chart (kategori grafiği) */
+.category-chart {
+  margin: 0 0 16px;
+}
+
+.category-chart ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.category-chart li {
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.chart-track {
+  height: 10px;
+}
+
+.chart-bar {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0; /* rounded only at the data end (sadece veri ucunda yuvarlak) */
+  background: var(--accent);
+}
+
+.chart-value {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { CATEGORY_LABELS } from '../categories.js';
 import { formatTL } from '../money.js';
 import ExpenseForm from './ExpenseForm.jsx';
+import CategoryChart from './CategoryChart.jsx';
 import { addMonths, monthName, thisMonth } from '../months.js';
 
 // "2026-12-09" → "9 Ara" (short date) (kısa tarih)
@@ -105,6 +106,7 @@ export default function ExpenseList({ group, reloadKey }) {
           <p className="month-total">
             Toplam <strong>{formatTL(total)}</strong> · Senin payın <strong>{formatTL(myTotal)}</strong>
           </p>
+          <CategoryChart expenses={expenses} />
           <ul className="expense-list">
             {expenses.map((e) => {
               const myShare = e.shares.find((s) => s.userId === user.id);
