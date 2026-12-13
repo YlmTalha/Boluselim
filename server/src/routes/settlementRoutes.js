@@ -149,4 +149,41 @@ router.post('/', async (req, res) => {
   res.status(201).json(result.view);
 });
 
+// PATCH /api/groups/:groupId/settlement/transfers/:transferId — mark a saved transfer as paid or not.
+// Body: { isPaid: true | false }. Only the two people in the transfer may change it: the sender or the
+// receiver can say it is paid, but only the receiver can take that back ("the money did not arrive").
+// (Kayıtlı bir transferi ödendi ya da ödenmedi olarak işaretle. Sadece transferdeki iki kişi değiştirebilir:
+//  gönderen de alan da "ödendi" diyebilir, ama bunu sadece alan geri alabilir — "para gelmedi".)
+router.patch('/transfers/:transferId', async (req, res) => {
+  const isPaid = req.body?.isPaid;
+  if (typeof isPaid !== 'boolean') {
+    return res.status(400).json({ error: 'Validation failed', details: ['isPaid must be true or false'] });
+  }
+  const transferId = Number(req.params.transferId);
+  if (!Number.isInteger(transferId) || transferId < 1 || transferId > 2147483647) {
+    return res.status(404).json({ error: 'Transfer not found' });
+  }
+
+  const { rows } = await pool.query('SELECT * FROM settlements WHERE id = $1 AND group_id = $2', [transferId, req.group.id]);
+  const transfer = rows[0];
+  if (!transfer) return res.status(404).json({ error: 'Transfer not found' });
+  const isSender = transfer.from_user === req.userId;
+  const isReceiver = transfer.to_user === req.userId;
+  if (!isSender && !isReceiver) return res.status(403).json({ error: 'Only the sender or the receiver can change this transfer' });
+  if (!isPaid && !isReceiver) return res.status(403).json({ error: 'Only the receiver can mark a transfer as not paid' });
+
+  // paid_at is set when it becomes paid and cleared when that is taken back; CASE keeps the first time
+  // if it is marked paid twice
+  // (paid_at ödendi olunca yazılır, geri alınınca silinir; iki kez ödendi denirse CASE ilk zamanı korur)
+  const { rows: updated } = await pool.query(
+    `UPDATE settlements
+        SET is_paid = $1,
+            paid_at = CASE WHEN $1 THEN COALESCE(paid_at, NOW()) ELSE NULL END
+      WHERE id = $2
+      RETURNING *`,
+    [isPaid, transfer.id]
+  );
+  res.json(publicTransfer(updated[0]));
+});
+
 export default router;
