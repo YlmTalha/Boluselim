@@ -49,6 +49,13 @@ async function checkExpense(fields, groupId) {
 
 // true when the period of this group is already settled (bu grubun bu dönemi hesaplaşılmışsa true)
 async function isLocked(client, groupId, period) {
+  // FOR SHARE waits while the group is being settled (its row is FOR UPDATE then), so a settlement
+  // never misses an expense that is saved at the same moment
+  // (FOR SHARE, grup hesaplaşılırken bekler — o sırada satır FOR UPDATE ile kilitlidir; böylece
+  //  hesaplaşma aynı anda kaydedilen bir harcamayı hiç kaçırmaz)
+  // A group closed in the meantime counts as locked too (bu arada kapanmış grup da kilitli sayılır)
+  const { rows } = await client.query('SELECT is_closed FROM groups WHERE id = $1 FOR SHARE', [groupId]);
+  if (rows[0].is_closed) return true;
   const { rowCount } = await client.query('SELECT 1 FROM period_locks WHERE group_id = $1 AND period = $2', [groupId, period]);
   return rowCount > 0;
 }

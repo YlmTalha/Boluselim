@@ -1,7 +1,7 @@
 // settlementRoutes.js — who owes whom in a group, under /api/groups/:groupId/settlement
 // (bir grupta kimin kime borçlu olduğu — /api/groups/:groupId/settlement altında)
 import { Router } from 'express';
-import { pool, query } from '../db.js';
+import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { requireMember } from '../groups.js';
 import { todayInTurkey } from '../expenses.js';
@@ -59,36 +59,29 @@ export function publicTransfer(row) {
   };
 }
 
-// GET /api/groups/:groupId/settlement?period=2026-12 — everyone's balance and the transfers.
-// Before the period is settled the transfers are only a suggestion, worked out fresh from the expenses;
-// after it is settled they are the saved ones, with their paid status.
-// (Herkesin bakiyesi ve transferler. Dönem hesaplaşılmadan önce transferler sadece bir öneridir ve
-//  harcamalardan yeniden hesaplanır; hesaplaşıldıktan sonra kayıtlı transferler, ödendi bilgisiyle gelir.)
-router.get('/', async (req, res) => {
-  const { period, error } = choosePeriod(req.group, req.query.period);
-  if (error) return res.status(400).json({ error: 'Validation failed', details: [error] });
-
-  const expenses = await periodExpenses(pool, req.group.id, period);
-  const balances = computeBalances(expenses, await memberIds(pool, req.group.id));
-
-  const { rows: locks } = await query('SELECT locked_by, locked_at FROM period_locks WHERE group_id = $1 AND period = $2', [
-    req.group.id,
+// Everything about one period's settlement, the same shape for GET and POST: everyone's balance and
+// the transfers. Before the period is settled the transfers are only a suggestion, worked out fresh from
+// the expenses; after it is settled they are the saved ones, with their paid status.
+// (Bir dönemin hesaplaşması, GET ve POST için aynı biçimde: herkesin bakiyesi ve transferler. Dönem
+//  hesaplaşılmadan önce transferler sadece bir öneridir ve harcamalardan yeniden hesaplanır;
+//  hesaplaşıldıktan sonra kayıtlı transferler, ödendi bilgisiyle gelir.)
+async function settlementView(db, groupId, period) {
+  const expenses = await periodExpenses(db, groupId, period);
+  const balances = computeBalances(expenses, await memberIds(db, groupId));
+  const { rows: locks } = await db.query('SELECT locked_by, locked_at FROM period_locks WHERE group_id = $1 AND period = $2', [
+    groupId,
     period,
   ]);
   const lock = locks[0];
   let transfers;
   if (lock) {
-    const { rows } = await query('SELECT * FROM settlements WHERE group_id = $1 AND period = $2 ORDER BY id', [
-      req.group.id,
-      period,
-    ]);
+    const { rows } = await db.query('SELECT * FROM settlements WHERE group_id = $1 AND period = $2 ORDER BY id', [groupId, period]);
     transfers = rows.map(publicTransfer);
   } else {
     // Not saved yet: no id and nobody has paid (henüz kaydedilmedi: id yok, kimse ödemedi)
     transfers = planTransfers(balances).map((t) => ({ id: null, ...t, isPaid: false, paidAt: null }));
   }
-
-  res.json({
+  return {
     period,
     settled: Boolean(lock),
     settledBy: lock?.locked_by ?? null,
@@ -97,7 +90,63 @@ router.get('/', async (req, res) => {
     expenseCount: expenses.length,
     balances,
     transfers,
+  };
+}
+
+// GET /api/groups/:groupId/settlement?period=2026-12 — see a period's balances and transfers
+// (bir dönemin bakiyelerini ve transferlerini gör)
+router.get('/', async (req, res) => {
+  const { period, error } = choosePeriod(req.group, req.query.period);
+  if (error) return res.status(400).json({ error: 'Validation failed', details: [error] });
+  res.json(await settlementView(pool, req.group.id, period));
+});
+
+// POST /api/groups/:groupId/settlement — settle a period. Body: { period: "2026-12" } (houses only)
+// The transfers are saved and the period is locked, so its expenses can no longer be added, changed
+// or deleted. A trip, an event or another group is closed at the same time (it settles only once).
+// (Bir dönemi hesaplaş. Transferler kaydedilir ve dönem kilitlenir; artık o döneme harcama eklenemez,
+//  değiştirilemez, silinemez. Seyahat, etkinlik ya da diğer gruplar aynı anda kapanır — tek sefer hesaplaşırlar.)
+router.post('/', async (req, res) => {
+  const { period, error } = choosePeriod(req.group, req.body?.period);
+  if (error) return res.status(400).json({ error: 'Validation failed', details: [error] });
+
+  const result = await withTransaction(async (client) => {
+    // FOR UPDATE on the group row: expense changes take a FOR SHARE lock on the same row, so they wait
+    // until we finish, and then they see the new lock. No expense can slip in while we calculate.
+    // (Grup satırında FOR UPDATE: harcama değişiklikleri aynı satırda FOR SHARE kilidi alır; bizim işimiz
+    //  bitene kadar beklerler, sonra yeni kilidi görürler. Biz hesaplarken araya harcama giremez.)
+    const { rows } = await client.query('SELECT is_closed FROM groups WHERE id = $1 FOR UPDATE', [req.group.id]);
+    if (rows[0].is_closed) return { error: [409, 'This group is closed'] };
+    const { rowCount: locked } = await client.query('SELECT 1 FROM period_locks WHERE group_id = $1 AND period = $2', [
+      req.group.id,
+      period,
+    ]);
+    if (locked > 0) return { error: [409, 'This period is already settled'] };
+
+    const expenses = await periodExpenses(client, req.group.id, period);
+    if (expenses.length === 0) return { error: [409, 'There are no expenses to settle in this period'] };
+    const transfers = planTransfers(computeBalances(expenses));
+
+    await client.query('INSERT INTO period_locks (group_id, period, locked_by) VALUES ($1, $2, $3)', [
+      req.group.id,
+      period,
+      req.userId,
+    ]);
+    for (const t of transfers) {
+      await client.query(
+        'INSERT INTO settlements (group_id, period, from_user, to_user, amount_cents) VALUES ($1, $2, $3, $4, $5)',
+        [req.group.id, period, t.fromUser, t.toUser, t.amountCents]
+      );
+    }
+    if (period === 'all') await client.query('UPDATE groups SET is_closed = TRUE WHERE id = $1', [req.group.id]);
+    return { view: await settlementView(client, req.group.id, period) };
   });
+
+  if (result.error) {
+    const [status, message] = result.error;
+    return res.status(status).json({ error: message });
+  }
+  res.status(201).json(result.view);
 });
 
 export default router;
