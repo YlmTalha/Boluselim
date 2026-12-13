@@ -20,6 +20,7 @@ export default function ExpenseList({ group, reloadKey }) {
   const { user } = useAuth();
   const [period, setPeriod] = useState(thisMonth);
   const [expenses, setExpenses] = useState(undefined);
+  const [settled, setSettled] = useState(false); // is this month already settled? (bu ay kapatıldı mı?)
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null); // the expense whose form is open (formu açık olan harcama)
   const [notice, setNotice] = useState('');
@@ -28,9 +29,17 @@ export default function ExpenseList({ group, reloadKey }) {
   useEffect(() => {
     let ignore = false;
     setError('');
-    api(`/groups/${group.id}/expenses?period=${period}`)
-      .then((list) => {
-        if (!ignore) setExpenses(list);
+    // A house also asks whether the month is settled; other groups are settled when they are closed
+    // (Ev, ayın kapatılıp kapatılmadığını da sorar; diğer gruplar kapandıklarında hesaplaşmıştır)
+    const isHouse = group.type === 'house';
+    Promise.all([
+      api(`/groups/${group.id}/expenses?period=${period}`),
+      isHouse ? api(`/groups/${group.id}/settlement?period=${period}`) : null,
+    ])
+      .then(([list, settlement]) => {
+        if (ignore) return;
+        setExpenses(list);
+        setSettled(isHouse ? settlement.settled : group.isClosed);
       })
       .catch((err) => {
         if (!ignore) setError(err.message);
@@ -38,7 +47,7 @@ export default function ExpenseList({ group, reloadKey }) {
     return () => {
       ignore = true;
     };
-  }, [group.id, period, reloadKey, changes]);
+  }, [group.id, group.type, group.isClosed, period, reloadKey, changes]);
 
   // Going to another month closes the form and clears the old list (başka aya geçince form kapanır, eski liste temizlenir)
   function changeMonth(count) {
@@ -105,6 +114,7 @@ export default function ExpenseList({ group, reloadKey }) {
         <>
           <p className="month-total">
             Toplam <strong>{formatTL(total)}</strong> · Senin payın <strong>{formatTL(myTotal)}</strong>
+            {settled && <span className="badge settled-badge">Hesaplaşıldı</span>}
           </p>
           <CategoryChart expenses={expenses} />
           <ul className="expense-list">
@@ -123,9 +133,9 @@ export default function ExpenseList({ group, reloadKey }) {
                   </li>
                 );
               }
-              // Only the person who added it may change it, and not in a closed group
-              // (Sadece ekleyen kişi değiştirebilir; kapalı grupta değiştirilemez)
-              const canEdit = e.createdBy === user.id && !group.isClosed;
+              // Only the person who added it may change it, and not in a closed group or a settled month
+              // (Sadece ekleyen kişi değiştirebilir; kapalı grupta ya da kapatılmış ayda değiştirilemez)
+              const canEdit = e.createdBy === user.id && !group.isClosed && !settled;
               return (
                 <li key={e.id} className="expense">
                   <div>

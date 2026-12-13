@@ -618,3 +618,7 @@ button.secondary {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+.settled-badge {
+  margin-left: 8px;
+}
