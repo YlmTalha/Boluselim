@@ -593,13 +593,64 @@ button.secondary {
 .expense {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   padding: 12px 0;
   border-top: 1px solid var(--border);
 }
 
 .expense p {
   margin: 0;
+}
+
+/* The text takes the free space between the icon and the amounts (yazı, ikon ile tutarlar arasındaki boşluğu alır) */
+.expense-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Category tiles: one soft colour each (kategori kutuları: her birine bir açık renk) */
+.category-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+  margin-top: 2px;
+}
+
+.category-icon.bills {
+  background: #fff4d6;
+  color: #9a6700;
+}
+
+.category-icon.groceries {
+  background: #e3f5e8;
+  color: #1f7a3d;
+}
+
+.category-icon.food {
+  background: #fde8e4;
+  color: #b4361f;
+}
+
+.category-icon.transport {
+  background: #e8f0fe;
+  color: #2f6fed;
+}
+
+.category-icon.accommodation {
+  background: #f1eafd;
+  color: #6b3fc4;
+}
+
+.category-icon.tickets {
+  background: #fbe9f3;
+  color: #b0306f;
+}
+
+.category-icon.other {
+  background: #eef0f3;
+  color: #5b6473;
 }
 
 .expense-title {

@@ -8,6 +8,7 @@ import { CATEGORY_LABELS } from '../categories.js';
 import { formatTL } from '../money.js';
 import ExpenseForm from './ExpenseForm.jsx';
 import CategoryChart from './CategoryChart.jsx';
+import CategoryIcon from './CategoryIcon.jsx';
 import { addMonths, monthName, thisMonth } from '../months.js';
 
 // "2026-12-09" → "9 Ara" (short date) (kısa tarih)
@@ -161,7 +162,8 @@ export default function ExpenseList({ group, reloadKey }) {
               const canEdit = e.createdBy === user.id && !group.isClosed && !settled;
               return (
                 <li key={e.id} className="expense">
-                  <div>
+                  <CategoryIcon category={e.category} />
+                  <div className="expense-main">
                     <p className="expense-title">{e.description}</p>
                     <p className="muted">
                       {shortDate(e.expenseDate)} · {CATEGORY_LABELS[e.category]} · {nameOf(e.paidBy)} ödedi ·{' '}
