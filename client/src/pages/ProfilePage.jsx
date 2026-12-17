@@ -1,6 +1,7 @@
 // ProfilePage.jsx — the user's own name and bank details (IBAN), so group members know where to send money
 // (kullanıcının kendi adı ve banka bilgisi; grup üyeleri parayı nereye göndereceğini bilsin)
 import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { formatIban, isValidTrIban, normalizeIban } from '../iban.js';
@@ -8,6 +9,8 @@ import { formatIban, isValidTrIban, normalizeIban } from '../iban.js';
 const isName = (text) => text.trim().length >= 1 && text.trim().length <= 100;
 
 export default function ProfilePage() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { user, setUser } = useAuth();
   // The form starts with the saved values (form kayıtlı değerlerle başlar)
   const [form, setForm] = useState({
@@ -71,49 +74,65 @@ export default function ProfilePage() {
   }
 
   return (
-    <section className="card narrow">
-      <h1>Profilim</h1>
-      <p className="muted">{user.email}</p>
-      <form onSubmit={handleSubmit} noValidate className="form">
-        <label>
-          Ad soyad
-          <input name="name" value={form.name} onChange={handleChange} autoComplete="name" />
-          {errors.name && <span className="error">{errors.name}</span>}
-        </label>
+    <section className="narrow profile-page">
+      {/* Back to where you came from; to the groups if the page was opened directly
+          (Geldiğin sayfaya dön; sayfa doğrudan açıldıysa gruplara) */}
+      <Link
+        to="/"
+        className="back-link"
+        onClick={(event) => {
+          if (location.key !== 'default') {
+            event.preventDefault();
+            navigate(-1);
+          }
+        }}
+      >
+        ← Geri
+      </Link>
+      <div className="card">
+        <h1>Profilim</h1>
+        <p className="muted">{user.email}</p>
+        <form onSubmit={handleSubmit} noValidate className="form">
+          <label>
+            Ad soyad
+            <input name="name" value={form.name} onChange={handleChange} autoComplete="name" />
+            {errors.name && <span className="error">{errors.name}</span>}
+          </label>
 
-        <h2>Banka bilgisi</h2>
-        <p className="muted small">Grup arkadaşların sana borcunu bu IBAN'a gönderir.</p>
-        <label>
-          Hesap sahibi
-          <input name="accountHolder" value={form.accountHolder} onChange={handleChange} placeholder="Ad Soyad" />
-          {errors.accountHolder && <span className="error">{errors.accountHolder}</span>}
-        </label>
-        <label>
-          IBAN
-          <input
-            name="iban"
-            value={form.iban}
-            onChange={handleChange}
-            placeholder="TR00 0000 0000 0000 0000 0000 00"
-            autoComplete="off"
-            className="iban-input"
-          />
-          {errors.iban && <span className="error">{errors.iban}</span>}
-        </label>
-        {/* The bank is found from the IBAN by the server (banka, IBAN'dan server tarafından bulunur) */}
-        {user.iban && <p className="muted small">Banka: {user.bank ?? 'bilinmiyor'}</p>}
+          <h2>Banka bilgisi</h2>
+          <p className="muted small">Grup arkadaşların sana borcunu bu IBAN'a gönderir.</p>
+          <label>
+            Hesap sahibi
+            <input name="accountHolder" value={form.accountHolder} onChange={handleChange} placeholder="Ad Soyad" />
+            {errors.accountHolder && <span className="error">{errors.accountHolder}</span>}
+          </label>
+          <label>
+            IBAN
+            <input
+              name="iban"
+              value={form.iban}
+              onChange={handleChange}
+              placeholder="TR00 0000 0000 0000 0000 0000 00"
+              autoComplete="off"
+              className="iban-input"
+            />
+            {errors.iban && <span className="error">{errors.iban}</span>}
+          </label>
+          {/* The bank is found from the IBAN by the server (banka, IBAN'dan server tarafından bulunur) */}
+          {user.iban && <p className="muted small">Banka: {user.bank ?? 'bilinmiyor'}</p>}
 
-        {errors.form && <p className="error">{errors.form}</p>}
-        {notice && <p className="notice">{notice}</p>}
-        <button type="submit" disabled={sending}>
-          {sending ? 'Kaydediliyor…' : 'Kaydet'}
-        </button>
-        {user.iban && (
-          <button type="button" className="link-button" onClick={handleRemoveBank} disabled={sending}>
-            Banka bilgisini sil
+          {errors.form && <p className="error">{errors.form}</p>}
+          {notice && <p className="notice">{notice}</p>}
+          <button type="submit" disabled={sending}>
+            {sending ? 'Kaydediliyor…' : 'Kaydet'}
           </button>
-        )}
-      </form>
+          {user.iban && (
+            <button type="button" className="link-button" onClick={handleRemoveBank} disabled={sending}>
+              Banka bilgisini sil
+            </button>
+          )}
+        </form>
+      </div>
     </section>
   );
 }

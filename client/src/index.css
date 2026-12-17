@@ -770,3 +770,8 @@ button.add-expense {
     display: none;
   }
 }
+
+.profile-page {
+  display: grid;
+  gap: 16px;
+}
