@@ -32,6 +32,8 @@ GitHub repository: https://github.com/YlmTalha/Boluselim
 
 Needs Node.js 20+ and Docker.
 
+The `.env` files are not in the repository. If they are already there (for example in the submitted zip), skip the two `cp .env.example .env` lines; otherwise those lines create them, and the example values work for local development.
+
 ```bash
 # 1. Database and pgAdmin (http://localhost:5050)
 docker compose up -d
