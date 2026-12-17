@@ -1,6 +1,7 @@
 // LoginPage.jsx — sign in with e-mail and password (e-posta ve şifre ile giriş)
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import Logo from '../components/Logo.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import GoogleButton from '../auth/GoogleButton.jsx';
 
@@ -53,33 +54,41 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="card narrow">
-      <h1>Giriş yap</h1>
-      <form onSubmit={handleSubmit} noValidate className="form">
-        <label>
-          E-posta
-          <input name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" />
-        </label>
-        <label>
-          Şifre
-          <input
-            name="password"
-            type="password"
-            value={form.password}
-            onChange={handleChange}
-            autoComplete="current-password"
-          />
-        </label>
-        {error && <p className="error">{error}</p>}
-        <button type="submit" disabled={sending}>
-          {sending ? 'Giriş yapılıyor…' : 'Giriş yap'}
-        </button>
-      </form>
-      <div className="divider">veya</div>
-      <GoogleButton onCredential={handleGoogle} onError={setError} />
-      <p>
-        Hesabın yok mu? <Link to="/register">Kayıt ol</Link>
-      </p>
+    <section className="narrow">
+      {/* Short intro above the form (formun üstünde kısa tanıtım) */}
+      <div className="auth-hero">
+        <Logo size={48} />
+        <p className="auth-title">Bölüşelim</p>
+        <p className="muted">Ev, gezi ve etkinlik harcamalarını kuruşu kuruşuna adil böl.</p>
+      </div>
+      <div className="card">
+        <h1>Giriş yap</h1>
+        <form onSubmit={handleSubmit} noValidate className="form">
+          <label>
+            E-posta
+            <input name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" />
+          </label>
+          <label>
+            Şifre
+            <input
+              name="password"
+              type="password"
+              value={form.password}
+              onChange={handleChange}
+              autoComplete="current-password"
+            />
+          </label>
+          {error && <p className="error">{error}</p>}
+          <button type="submit" disabled={sending}>
+            {sending ? 'Giriş yapılıyor…' : 'Giriş yap'}
+          </button>
+        </form>
+        <div className="divider">veya</div>
+        <GoogleButton onCredential={handleGoogle} onError={setError} />
+        <p>
+          Hesabın yok mu? <Link to="/register">Kayıt ol</Link>
+        </p>
+      </div>
     </section>
   );
 }

@@ -2,6 +2,7 @@
 // (ad, e-posta ve şifre ile hesap oluşturma)
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
+import Logo from '../components/Logo.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import GoogleButton from '../auth/GoogleButton.jsx';
 
@@ -78,41 +79,49 @@ export default function RegisterPage() {
   }
 
   return (
-    <section className="card narrow">
-      <h1>Kayıt ol</h1>
-      {/* noValidate: we show our own messages instead of the browser's (tarayıcının değil kendi mesajlarımızı gösteririz) */}
-      <form onSubmit={handleSubmit} noValidate className="form">
-        <label>
-          Ad soyad
-          <input name="name" value={form.name} onChange={handleChange} autoComplete="name" />
-          {errors.name && <span className="error">{errors.name}</span>}
-        </label>
-        <label>
-          E-posta
-          <input name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" />
-          {errors.email && <span className="error">{errors.email}</span>}
-        </label>
-        <label>
-          Şifre
-          <input
-            name="password"
-            type="password"
-            value={form.password}
-            onChange={handleChange}
-            autoComplete="new-password"
-          />
-          {errors.password && <span className="error">{errors.password}</span>}
-        </label>
-        {errors.form && <p className="error">{errors.form}</p>}
-        <button type="submit" disabled={sending}>
-          {sending ? 'Kaydediliyor…' : 'Kayıt ol'}
-        </button>
-      </form>
-      <div className="divider">veya</div>
-      <GoogleButton onCredential={handleGoogle} onError={(message) => setErrors({ form: message })} />
-      <p>
-        Zaten hesabın var mı? <Link to="/login">Giriş yap</Link>
-      </p>
+    <section className="narrow">
+      {/* Short intro above the form (formun üstünde kısa tanıtım) */}
+      <div className="auth-hero">
+        <Logo size={48} />
+        <p className="auth-title">Bölüşelim</p>
+        <p className="muted">Ev, gezi ve etkinlik harcamalarını kuruşu kuruşuna adil böl.</p>
+      </div>
+      <div className="card">
+        <h1>Kayıt ol</h1>
+        {/* noValidate: we show our own messages instead of the browser's (tarayıcının değil kendi mesajlarımızı gösteririz) */}
+        <form onSubmit={handleSubmit} noValidate className="form">
+          <label>
+            Ad soyad
+            <input name="name" value={form.name} onChange={handleChange} autoComplete="name" />
+            {errors.name && <span className="error">{errors.name}</span>}
+          </label>
+          <label>
+            E-posta
+            <input name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" />
+            {errors.email && <span className="error">{errors.email}</span>}
+          </label>
+          <label>
+            Şifre
+            <input
+              name="password"
+              type="password"
+              value={form.password}
+              onChange={handleChange}
+              autoComplete="new-password"
+            />
+            {errors.password && <span className="error">{errors.password}</span>}
+          </label>
+          {errors.form && <p className="error">{errors.form}</p>}
+          <button type="submit" disabled={sending}>
+            {sending ? 'Kaydediliyor…' : 'Kayıt ol'}
+          </button>
+        </form>
+        <div className="divider">veya</div>
+        <GoogleButton onCredential={handleGoogle} onError={(message) => setErrors({ form: message })} />
+        <p>
+          Zaten hesabın var mı? <Link to="/login">Giriş yap</Link>
+        </p>
+      </div>
     </section>
   );
 }

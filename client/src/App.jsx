@@ -10,6 +10,7 @@ import GroupPage from './pages/GroupPage.jsx';
 import SettlementPage from './pages/SettlementPage.jsx';
 import RequireAuth from './auth/RequireAuth.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
+import Logo from './components/Logo.jsx';
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -29,21 +30,24 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <Link to="/" className="brand">
+          <Logo />
           Bölüşelim
         </Link>
         {/* Who is signed in; nothing while it is still being checked (kim giriş yaptı; kontrol sürerken boş) */}
         {user === undefined ? null : user ? (
           <div className="topbar-user">
             {/* The name opens the profile page (ada tıklayınca profil sayfası açılır) */}
-            <Link to="/profile" className="muted">
+            <Link to="/profile" className="topbar-name">
               {user.name}
             </Link>
-            <button type="button" className="link-button" onClick={handleLogout}>
+            <button type="button" className="secondary small-button" onClick={handleLogout}>
               Çıkış yap
             </button>
           </div>
         ) : (
-          <Link to="/login">Giriş yap</Link>
+          <Link to="/login" className="topbar-name">
+            Giriş yap
+          </Link>
         )}
       </header>
       <main className="content">
