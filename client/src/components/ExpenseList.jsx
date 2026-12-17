@@ -9,6 +9,7 @@ import { formatTL } from '../money.js';
 import ExpenseForm from './ExpenseForm.jsx';
 import CategoryChart from './CategoryChart.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
+import EmptyState from './EmptyState.jsx';
 import { addMonths, monthName, thisMonth } from '../months.js';
 
 // "2026-12-09" → "9 Ara" (short date) (kısa tarih)
@@ -17,7 +18,8 @@ const shortDate = (day) =>
 
 // reloadKey changes when the page added an expense, so the list loads again
 // (sayfa harcama eklediğinde reloadKey değişir; liste tekrar yüklenir)
-export default function ExpenseList({ group, reloadKey }) {
+// onAdd opens the add form on the group page (onAdd grup sayfasındaki ekleme formunu açar)
+export default function ExpenseList({ group, reloadKey, onAdd }) {
   const { user } = useAuth();
   const [period, setPeriod] = useState(thisMonth);
   const [expenses, setExpenses] = useState(undefined);
@@ -114,7 +116,19 @@ export default function ExpenseList({ group, reloadKey }) {
       {notice && <p className="notice">{notice}</p>}
       {error && <p className="error">{error}</p>}
       {!error && expenses === undefined && <p className="muted">Yükleniyor…</p>}
-      {expenses?.length === 0 && <p className="muted">Bu ay harcama yok.</p>}
+      {expenses?.length === 0 &&
+        (group.isClosed || settled ? (
+          <EmptyState picture="expenses" title={`${monthName(period)} ayında harcama yok`} />
+        ) : (
+          <EmptyState picture="expenses" title={`${monthName(period)} ayında henüz harcama yok`}>
+            <p>Kira, market, fatura… Ödenen ilk harcamayı ekle, kimin ne kadar borçlu olduğunu biz hesaplayalım.</p>
+            {onAdd && (
+              <button type="button" onClick={onAdd}>
+                + İlk harcamayı ekle
+              </button>
+            )}
+          </EmptyState>
+        ))}
       {expenses?.length > 0 && (
         <>
           {/* Summary card: the month's total, your share and where you stand (özet kartı: ayın toplamı, payın ve durumun) */}

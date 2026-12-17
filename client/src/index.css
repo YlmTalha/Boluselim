@@ -882,3 +882,34 @@ button.add-expense {
   display: grid;
   gap: 16px;
 }
+
+/* Empty states: a soft drawing in the middle with a hint (boş durumlar: ortada açık renkli çizim ve ipucu) */
+.empty-state {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--muted);
+}
+
+.empty-state svg {
+  color: #9db7f3;
+}
+
+.empty-state .soft {
+  opacity: 0.6;
+}
+
+.empty-title {
+  margin: 10px 0 4px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-text {
+  max-width: 420px;
+  margin: 0 auto;
+  font-size: 0.95rem;
+}
+
+.empty-text p {
+  margin: 0 0 14px;
+}

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api.js';
 import { GROUP_TYPE_LABELS } from '../groupTypes.js';
+import EmptyState from '../components/EmptyState.jsx';
 import GroupIcon from '../components/GroupIcon.jsx';
 import CreateGroupForm from '../components/CreateGroupForm.jsx';
 import JoinGroupForm from '../components/JoinGroupForm.jsx';
@@ -61,7 +62,10 @@ export default function GroupsPage() {
       {error && <p className="error">{error}</p>}
       {!error && groups === undefined && <p className="muted">Yükleniyor…</p>}
       {groups?.length === 0 && (
-        <p className="muted">Henüz bir grubun yok. Yeni bir grup oluştur ya da davet koduyla katıl.</p>
+        <EmptyState picture="groups" title="Henüz bir grubun yok">
+          Yukarıdan ev, gezi ya da etkinlik için yeni bir grup oluştur. Arkadaşın grubu kurduysa, onun davet kodunu
+          yazıp katıl.
+        </EmptyState>
       )}
       {groups?.length > 0 && (
         <ul className="group-list">

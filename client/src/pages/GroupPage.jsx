@@ -123,7 +123,15 @@ export default function GroupPage() {
         ))}
       {notice && <p className="notice">{notice}</p>}
 
-      <ExpenseList group={group} reloadKey={reloadKey} />
+      <ExpenseList
+        group={group}
+        reloadKey={reloadKey}
+        onAdd={() => {
+          setAdding(true);
+          setNotice('');
+          window.scrollTo({ top: 0, behavior: 'smooth' }); // the form is above the list (form listenin üstünde)
+        }}
+      />
 
       <h2>Üyeler</h2>
       <ul className="member-list">

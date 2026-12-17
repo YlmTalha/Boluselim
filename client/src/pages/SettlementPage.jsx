@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { formatIban } from '../iban.js';
+import EmptyState from '../components/EmptyState.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { formatTL } from '../money.js';
 import { addMonths, isMonth, monthName, thisMonth } from '../months.js';
@@ -161,7 +162,9 @@ export default function SettlementPage() {
 
           <h2>Kim kime ödeyecek?</h2>
           {settlement.transfers.length === 0 ? (
-            <p className="muted">Kimse kimseye borçlu değil.</p>
+            <EmptyState picture="even" title="Kimse kimseye borçlu değil">
+              <p>Herkes kendi payı kadar ödemiş. Yapılacak bir transfer yok.</p>
+            </EmptyState>
           ) : (
             <ul className="transfer-list">
               {settlement.transfers.map((t) => (
