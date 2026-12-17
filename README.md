@@ -4,6 +4,8 @@ Shared expense tracker for housemates, trips and events. Group members add what 
 
 Web Programming – Fall 2026 · Final Project · Talha Yılmaz (230408032)
 
+GitHub repository: https://github.com/YlmTalha/Boluselim
+
 ## Features
 
 - **Accounts:** register and log in with e-mail and password, or with Google. The login is kept in an httpOnly cookie.
