@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api.js';
 import { GROUP_TYPE_LABELS } from '../groupTypes.js';
+import GroupIcon from '../components/GroupIcon.jsx';
 import CreateGroupForm from '../components/CreateGroupForm.jsx';
 import JoinGroupForm from '../components/JoinGroupForm.jsx';
 
@@ -66,8 +67,9 @@ export default function GroupsPage() {
         <ul className="group-list">
           {groups.map((group) => (
             // key: React uses it to tell the list items apart (React liste elemanlarını ayırt etmek için kullanır)
-            <li key={group.id} className="card group-card">
-              <div>
+            <li key={group.id} className={`card group-card${group.isClosed ? ' closed' : ''}`}>
+              <GroupIcon type={group.type} />
+              <div className="group-card-text">
                 <h2>
                   {/* The whole card opens the group page (kartın tamamı grup sayfasını açar) */}
                   <Link to={`/groups/${group.id}`} className="card-link">
@@ -75,8 +77,9 @@ export default function GroupsPage() {
                   </Link>
                 </h2>
                 <p className="muted">
-                  {GROUP_TYPE_LABELS[group.type]} · {group.memberCount} üye · Kod: {group.inviteCode}
+                  {GROUP_TYPE_LABELS[group.type]} · {group.memberCount} üye
                 </p>
+                {!group.isClosed && <p className="muted group-code">Kod: {group.inviteCode}</p>}
               </div>
               {group.isClosed && <span className="badge">Kapalı</span>}
             </li>

@@ -197,14 +197,65 @@ button:disabled {
   padding: 0;
   margin: 0;
   display: grid;
+  /* two columns on wide screens, one on phones (geniş ekranda iki, telefonda tek sütun) */
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 12px;
 }
 
 .group-card {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
+  padding: 18px 20px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.group-card:hover {
+  box-shadow: 0 4px 14px rgba(29, 35, 48, 0.08);
+}
+
+.group-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-card.closed {
+  opacity: 0.7;
+}
+
+.group-code {
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  margin-top: 2px !important;
+}
+
+/* Coloured tile for the group type (grup türü için renkli kutu) */
+.group-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+
+.group-icon.house {
+  background: #e8f0fe;
+  color: #2f6fed;
+}
+
+.group-icon.trip {
+  background: #e3f5f1;
+  color: #18806b;
+}
+
+.group-icon.event {
+  background: #fdf0e1;
+  color: #b25e09;
+}
+
+.group-icon.other {
+  background: #eef0f3;
+  color: #5b6473;
 }
 
 .group-card h2 {
