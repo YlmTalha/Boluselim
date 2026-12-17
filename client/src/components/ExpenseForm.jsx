@@ -210,9 +210,17 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel, onDelet
         </div>
       )}
       {!editing && (
-        <button type="submit" disabled={sending}>
-          {sending ? 'Ekleniyor…' : 'Harcamayı ekle'}
-        </button>
+        <div className="button-row">
+          <button type="submit" disabled={sending}>
+            {sending ? 'Ekleniyor…' : 'Harcamayı ekle'}
+          </button>
+          {/* the add form can be closed too when the page gives onCancel (sayfa onCancel verirse ekleme formu da kapatılabilir) */}
+          {onCancel && (
+            <button type="button" className="secondary" onClick={onCancel} disabled={sending}>
+              Vazgeç
+            </button>
+          )}
+        </div>
       )}
       {preview.length > 0 && (
         <p className="muted small-note">

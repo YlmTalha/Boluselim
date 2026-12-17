@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router';
 import { api } from '../api.js';
 import { GROUP_TYPE_LABELS } from '../groupTypes.js';
 import { formatIban } from '../iban.js';
+import GroupIcon from '../components/GroupIcon.jsx';
 import LeaveGroup from '../components/LeaveGroup.jsx';
 import ExpenseForm from '../components/ExpenseForm.jsx';
 import ExpenseList from '../components/ExpenseList.jsx';
@@ -19,6 +20,7 @@ export default function GroupPage() {
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [adding, setAdding] = useState(false); // is the add form open? (ekleme formu açık mı?)
 
   useEffect(() => {
     let ignore = false;
@@ -53,6 +55,7 @@ export default function GroupPage() {
   // (Kısa bir mesaj kaydı doğrular ve aşağıdaki liste tekrar yüklenir)
   function handleAdded(expense) {
     setReloadKey((key) => key + 1);
+    setAdding(false);
     const moved = expense.period !== expense.expenseDate.slice(0, 7);
     setNotice(
       `"${expense.description}" eklendi: ${formatTL(expense.amountCents)}.` +
@@ -78,7 +81,8 @@ export default function GroupPage() {
         ← Gruplarım
       </Link>
       <header className="group-header">
-        <div>
+        <GroupIcon type={group.type} size={52} />
+        <div className="group-header-text">
           <h1>{group.name}</h1>
           <p className="muted">
             {GROUP_TYPE_LABELS[group.type]} · {group.memberCount} üye
@@ -93,13 +97,29 @@ export default function GroupPage() {
             <p className="muted small-label">Davet kodu</p>
             <p className="invite-code">{group.inviteCode}</p>
           </div>
-          <button type="button" onClick={copyCode}>
+          <button type="button" className="secondary" onClick={copyCode}>
             {copied ? 'Kopyalandı' : 'Kodu kopyala'}
           </button>
         </div>
       )}
 
-      {!group.isClosed && <ExpenseForm group={group} onSaved={handleAdded} />}
+      {/* The list is what people look at most, so the form stays closed until they want it
+          (En çok listeye bakılır; bu yüzden form istenene kadar kapalı durur) */}
+      {!group.isClosed &&
+        (adding ? (
+          <ExpenseForm group={group} onSaved={handleAdded} onCancel={() => setAdding(false)} />
+        ) : (
+          <button
+            type="button"
+            className="add-expense"
+            onClick={() => {
+              setAdding(true);
+              setNotice('');
+            }}
+          >
+            + Harcama ekle
+          </button>
+        ))}
       {notice && <p className="notice">{notice}</p>}
 
       <ExpenseList group={group} reloadKey={reloadKey} />

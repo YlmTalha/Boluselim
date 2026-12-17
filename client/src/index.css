@@ -371,9 +371,16 @@ button:disabled {
 
 .group-header {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
+}
+
+.group-header-text {
+  flex: 1;
+}
+
+.group-header h1 {
+  margin: 0;
 }
 
 .group-header p {
@@ -381,6 +388,7 @@ button:disabled {
 }
 
 .invite {
+  padding: 16px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -712,4 +720,10 @@ button.secondary {
 
 .settled-badge {
   margin-left: 8px;
+}
+
+/* The button that opens the add form (ekleme formunu açan buton) */
+button.add-expense {
+  padding: 14px 16px;
+  font-size: 1rem;
 }
