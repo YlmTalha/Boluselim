@@ -12,15 +12,17 @@ GitHub repository: https://github.com/YlmTalha/Boluselim
 - **Profile:** name and bank details (account holder + Turkish IBAN, checked with the mod-97 rule; the bank name is read from the IBAN).
 - **Groups:** four types (house, trip, event, other). Create a group, share its 8-character invite code, join with a code, leave a group.
 - **Expenses:** add, edit and delete (only the person who added it). Choose who paid and who shares it; the amount is split equally to the kuruş, with a live preview of each share.
-- **Month by month:** the group page lists the expenses of one month with the month's total, your share and a bar chart by category.
+- **Month by month:** the group page lists the expenses of one month, each with a category icon, under a summary card (the month's total, your share and whether you get money back or owe) and a bar chart by category.
 - **Settlement:** everyone's balance and the fewest transfers that settle it. A house settles month by month; a trip, event or other group settles once and is then closed. Settled months are locked; a forgotten expense dated in a settled month counts in the current month.
 - **Payments:** the sender or the receiver marks a transfer as paid; only the receiver can take it back.
+- **Turkish / English:** a TR / EN button in the top bar switches every text, date and money format. The choice is saved in the browser.
+- **Empty states:** with no groups, no expenses in a month or nothing to transfer, the page shows a small drawing and what to do next.
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Front end | React 19 + Vite, React Router, Context API (login state), plain CSS |
+| Front end | React 19 + Vite, React Router, Context API (login state and language), plain CSS |
 | Back end | Node.js + Express 5 (ES modules) |
 | Database | PostgreSQL 17 in Docker Compose, `pg` with parameterized queries, pgAdmin |
 | Auth | bcrypt, JWT in an httpOnly cookie, Google Identity Services (ID token) |
@@ -65,7 +67,8 @@ boluselim/
 │  └─ test/            unit tests
 └─ client/             React single-page app
    ├─ src/pages/       login, register, groups, group, settlement, profile
-   ├─ src/components/  forms, expense list, category chart, leave group
+   ├─ src/components/  forms, expense list, category chart and icons, empty states
+   ├─ src/i18n/        Turkish and English texts, language Context
    └─ src/auth/        login state (Context) and protected routes
 ```
 
