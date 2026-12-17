@@ -1,5 +1,6 @@
 // money.js — money is kept as whole kuruş (integer) everywhere, like on the server
 // (para her yerde server'daki gibi tam sayı kuruş olarak tutulur)
+import { getLocale } from './i18n/locale.js';
 
 // "150,50" or "150.5" → 15050; anything else → null (the same rule as the server)
 // ("150,50" ya da "150.5" → 15050; diğer her şey → null — server'la aynı kural)
@@ -10,9 +11,11 @@ export function toCents(text) {
   return cents > 0 && cents <= 2147483647 ? cents : null;
 }
 
-// 15050 → "150,50 ₺" in Turkish format (Türkçe biçimde)
-const formatter = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
-export const formatTL = (cents) => formatter.format(cents / 100);
+// 15050 → "₺150,50" in Turkish, "₺150.50" in English (Türkçede "₺150,50", İngilizcede "₺150.50")
+export const formatTL = (cents) =>
+  new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'TRY', currencyDisplay: 'narrowSymbol' }).format(
+    cents / 100,
+  );
 
 // Equal split preview: 10000 among 3 → [3334, 3333, 3333]. The server does the real split the same way:
 // leftover kuruş go one each to the people with the smallest ids.

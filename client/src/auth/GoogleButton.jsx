@@ -1,6 +1,7 @@
 // GoogleButton.jsx — the official "Sign in with Google" button (Google Identity Services)
 // (resmi "Google ile giriş" butonu)
 import { useEffect, useRef } from 'react';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
@@ -26,6 +27,7 @@ function loadGoogleScript() {
 // onCredential gets Google's ID token; the server checks it, not the browser
 // (onCredential Google'ın ID token'ını alır; onu tarayıcı değil server kontrol eder)
 export default function GoogleButton({ onCredential, onError }) {
+  const { t, lang } = useLanguage();
   const boxRef = useRef(null);
   // Keep the newest callbacks in a ref, so the button does not have to be drawn again on every render
   // (En yeni callback'leri ref'te tut; böylece buton her render'da yeniden çizilmek zorunda kalmaz)
@@ -46,15 +48,15 @@ export default function GoogleButton({ onCredential, onError }) {
           theme: 'outline',
           size: 'large',
           text: 'continue_with',
-          locale: 'tr',
+          locale: lang, // Google writes its button in the chosen language (Google düğmesini seçilen dilde yazar)
           width: 320,
         });
       })
-      .catch(() => handlers.current.onError?.('Google ile giriş şu an yüklenemedi.'));
+      .catch(() => handlers.current.onError?.(t('auth.googleLoadFailed')));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [lang, t]); // drawn again when the language changes (dil değişince yeniden çizilir)
 
   // No Client ID in client/.env: show nothing instead of a broken button
   // (client/.env'de Client ID yok: bozuk buton yerine hiçbir şey gösterme)

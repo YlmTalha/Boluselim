@@ -5,11 +5,13 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { formatIban, isValidTrIban, normalizeIban } from '../iban.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 const isName = (text) => text.trim().length >= 1 && text.trim().length <= 100;
 
 export default function ProfilePage() {
   const location = useLocation();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const { user, setUser } = useAuth();
   // The form starts with the saved values (form kayıtlı değerlerle başlar)
@@ -29,12 +31,12 @@ export default function ProfilePage() {
     const found = {};
     const iban = normalizeIban(form.iban);
     const holder = form.accountHolder.trim();
-    if (!isName(form.name)) found.name = 'Ad 1–100 karakter olmalı.';
-    if (iban && !isValidTrIban(iban)) found.iban = 'Geçerli bir TR IBAN yaz (TR + 24 rakam).';
-    if (holder.length > 100) found.accountHolder = 'Hesap sahibi en fazla 100 karakter olabilir.';
+    if (!isName(form.name)) found.name = t('common.nameLength');
+    if (iban && !isValidTrIban(iban)) found.iban = t('profile.ibanInvalid');
+    if (holder.length > 100) found.accountHolder = t('profile.holderLong');
     // An IBAN is useless without the name on the account (hesap sahibinin adı olmadan IBAN işe yaramaz)
-    if (iban && !holder) found.accountHolder = 'IBAN için hesap sahibinin adını da yaz.';
-    if (holder && !iban) found.iban = 'Hesap sahibi için IBAN da yaz.';
+    if (iban && !holder) found.accountHolder = t('profile.holderNeeded');
+    if (holder && !iban) found.iban = t('profile.ibanNeeded');
     return found;
   }
 
@@ -65,12 +67,12 @@ export default function ProfilePage() {
     if (Object.keys(found).length > 0) return;
     const iban = normalizeIban(form.iban);
     // "" removes the bank details on the server ("" server'da banka bilgisini siler)
-    save({ name: form.name.trim(), accountHolder: form.accountHolder.trim(), iban }, 'Profil kaydedildi.');
+    save({ name: form.name.trim(), accountHolder: form.accountHolder.trim(), iban }, t('profile.saved'));
   }
 
   function handleRemoveBank() {
     setErrors({});
-    save({ accountHolder: null, iban: null }, 'Banka bilgisi silindi.');
+    save({ accountHolder: null, iban: null }, t('profile.bankRemoved'));
   }
 
   return (
@@ -87,23 +89,28 @@ export default function ProfilePage() {
           }
         }}
       >
-        ← Geri
+        {t('profile.back')}
       </Link>
       <div className="card">
-        <h1>Profilim</h1>
+        <h1>{t('profile.title')}</h1>
         <p className="muted">{user.email}</p>
         <form onSubmit={handleSubmit} noValidate className="form">
           <label>
-            Ad soyad
+            {t('common.fullName')}
             <input name="name" value={form.name} onChange={handleChange} autoComplete="name" />
             {errors.name && <span className="error">{errors.name}</span>}
           </label>
 
-          <h2>Banka bilgisi</h2>
-          <p className="muted small">Grup arkadaşların sana borcunu bu IBAN'a gönderir.</p>
+          <h2>{t('profile.bankTitle')}</h2>
+          <p className="muted small">{t('profile.bankHint')}</p>
           <label>
-            Hesap sahibi
-            <input name="accountHolder" value={form.accountHolder} onChange={handleChange} placeholder="Ad Soyad" />
+            {t('profile.holder')}
+            <input
+              name="accountHolder"
+              value={form.accountHolder}
+              onChange={handleChange}
+              placeholder={t('profile.holderPlaceholder')}
+            />
             {errors.accountHolder && <span className="error">{errors.accountHolder}</span>}
           </label>
           <label>
@@ -119,16 +126,18 @@ export default function ProfilePage() {
             {errors.iban && <span className="error">{errors.iban}</span>}
           </label>
           {/* The bank is found from the IBAN by the server (banka, IBAN'dan server tarafından bulunur) */}
-          {user.iban && <p className="muted small">Banka: {user.bank ?? 'bilinmiyor'}</p>}
+          {user.iban && (
+            <p className="muted small">{t('profile.bank', { bank: user.bank ?? t('profile.bankUnknown') })}</p>
+          )}
 
           {errors.form && <p className="error">{errors.form}</p>}
           {notice && <p className="notice">{notice}</p>}
           <button type="submit" disabled={sending}>
-            {sending ? 'Kaydediliyor…' : 'Kaydet'}
+            {sending ? t('common.saving') : t('profile.save')}
           </button>
           {user.iban && (
             <button type="button" className="link-button" onClick={handleRemoveBank} disabled={sending}>
-              Banka bilgisini sil
+              {t('profile.removeBank')}
             </button>
           )}
         </form>

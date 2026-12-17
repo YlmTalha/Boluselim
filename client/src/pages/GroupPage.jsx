@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api.js';
-import { GROUP_TYPE_LABELS } from '../groupTypes.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { formatIban } from '../iban.js';
 import GroupIcon from '../components/GroupIcon.jsx';
 import Avatar from '../components/Avatar.jsx';
@@ -11,10 +11,12 @@ import LeaveGroup from '../components/LeaveGroup.jsx';
 import ExpenseForm from '../components/ExpenseForm.jsx';
 import ExpenseList from '../components/ExpenseList.jsx';
 import { formatTL } from '../money.js';
+import { monthName } from '../months.js';
 
 export default function GroupPage() {
   // The id comes from the address: /groups/12 → "12" (id adresten gelir)
   const { groupId } = useParams();
+  const { t } = useLanguage();
   // undefined = loading, null = not found, object = the group (undefined = yükleniyor, null = bulunamadı)
   const [group, setGroup] = useState(undefined);
   const [error, setError] = useState('');
@@ -59,19 +61,19 @@ export default function GroupPage() {
     setAdding(false);
     const moved = expense.period !== expense.expenseDate.slice(0, 7);
     setNotice(
-      `"${expense.description}" eklendi: ${formatTL(expense.amountCents)}.` +
-        (moved ? ` O ay kapatıldığı için ${expense.period} ayına sayıldı.` : ''),
+      t('group.added', { description: expense.description, amount: formatTL(expense.amountCents) }) +
+        (moved ? t('group.addedMoved', { month: monthName(expense.period) }) : ''),
     );
   }
 
   if (error) return <p className="error">{error}</p>;
-  if (group === undefined) return <p className="muted">Yükleniyor…</p>;
+  if (group === undefined) return <p className="muted">{t('common.loading')}</p>;
   if (group === null) {
     return (
       <section className="card narrow">
-        <h1>Grup bulunamadı</h1>
-        <p className="muted">Bu grup yok ya da üyesi değilsin.</p>
-        <Link to="/">Gruplarıma dön</Link>
+        <h1>{t('group.notFoundTitle')}</h1>
+        <p className="muted">{t('group.notFoundText')}</p>
+        <Link to="/">{t('group.backToGroups')}</Link>
       </section>
     );
   }
@@ -79,27 +81,27 @@ export default function GroupPage() {
   return (
     <section className="group-page">
       <Link to="/" className="back-link">
-        ← Gruplarım
+        ← {t('groups.title')}
       </Link>
       <header className="group-header">
         <GroupIcon type={group.type} size={52} />
         <div className="group-header-text">
           <h1>{group.name}</h1>
           <p className="muted">
-            {GROUP_TYPE_LABELS[group.type]} · {group.memberCount} üye
+            {t(`groupType.${group.type}`)} · {t('common.members', { n: group.memberCount })}
           </p>
         </div>
-        {group.isClosed && <span className="badge">Kapalı</span>}
+        {group.isClosed && <span className="badge">{t('common.closed')}</span>}
       </header>
 
       {!group.isClosed && (
         <div className="card invite">
           <div>
-            <p className="muted small-label">Davet kodu</p>
+            <p className="muted small-label">{t('group.inviteCode')}</p>
             <p className="invite-code">{group.inviteCode}</p>
           </div>
           <button type="button" className="secondary" onClick={copyCode}>
-            {copied ? 'Kopyalandı' : 'Kodu kopyala'}
+            {copied ? t('common.copied') : t('group.copyCode')}
           </button>
         </div>
       )}
@@ -118,7 +120,7 @@ export default function GroupPage() {
               setNotice('');
             }}
           >
-            + Harcama ekle
+            {t('group.addExpense')}
           </button>
         ))}
       {notice && <p className="notice">{notice}</p>}
@@ -133,7 +135,7 @@ export default function GroupPage() {
         }}
       />
 
-      <h2>Üyeler</h2>
+      <h2>{t('group.members')}</h2>
       <ul className="member-list">
         {group.members.map((member) => (
           <li key={member.id} className="card member">
@@ -146,12 +148,12 @@ export default function GroupPage() {
             </div>
             {member.iban ? (
               <p className="member-bank">
-                {member.accountHolder} · {member.bank ?? 'Banka bilinmiyor'}
+                {member.accountHolder} · {member.bank ?? t('common.bankUnknown')}
                 <br />
                 <span className="iban">{formatIban(member.iban)}</span>
               </p>
             ) : (
-              <p className="muted">IBAN eklememiş</p>
+              <p className="muted">{t('common.noIban')}</p>
             )}
           </li>
         ))}

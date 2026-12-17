@@ -5,6 +5,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import Logo from '../components/Logo.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import GoogleButton from '../auth/GoogleButton.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,22 +15,23 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 //  Server yine her şeyi tekrar kontrol eder: tarayıcıya asla güvenilmez.)
 function validate({ name, email, password }) {
   const errors = {};
-  if (name.trim().length < 1 || name.trim().length > 100) errors.name = 'Ad 1–100 karakter olmalı.';
-  if (!EMAIL_RE.test(email.trim())) errors.email = 'Geçerli bir e-posta adresi yaz.';
-  if (password.length < 8 || password.length > 72) errors.password = 'Şifre 8–72 karakter olmalı.';
+  if (name.trim().length < 1 || name.trim().length > 100) errors.name = 'common.nameLength';
+  if (!EMAIL_RE.test(email.trim())) errors.email = 'auth.emailInvalid';
+  if (password.length < 8 || password.length > 72) errors.password = 'auth.passwordLength';
   return errors;
 }
 
 // The server's messages start with the field name ("email must be …"); show each under its field
 // (Server'ın mesajları alan adıyla başlar; her birini kendi alanının altında göster)
 const SERVER_FIELD_MESSAGES = {
-  name: 'Ad 1–100 karakter olmalı.',
-  email: 'Geçerli bir e-posta adresi yaz.',
-  password: 'Şifre 8–72 karakter olmalı.',
+  name: 'common.nameLength',
+  email: 'auth.emailInvalid',
+  password: 'auth.passwordLength',
 };
 
 export default function RegisterPage() {
   const { user, register, loginWithGoogle } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -49,13 +51,14 @@ export default function RegisterPage() {
       await loginWithGoogle(credential);
       navigate('/', { replace: true });
     } catch (err) {
-      setErrors({ form: err.status === 401 ? 'Google girişi doğrulanamadı, tekrar dene.' : err.message });
+      setErrors({ form: err.status === 401 ? t('auth.googleFailed') : err.message });
     }
   }
 
   async function handleSubmit(event) {
     event.preventDefault(); // stop the browser from reloading the page (tarayıcının sayfayı yenilemesini engelle)
-    const found = validate(form);
+    // validate() gives text keys; t() turns them into the chosen language (validate() anahtar verir; t() seçilen dile çevirir)
+    const found = Object.fromEntries(Object.entries(validate(form)).map(([field, key]) => [field, t(key)]));
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -64,12 +67,12 @@ export default function RegisterPage() {
       await register(form.name.trim(), form.email.trim(), form.password);
       navigate('/', { replace: true });
     } catch (err) {
-      if (err.status === 409) setErrors({ email: 'Bu e-postayla zaten bir hesap var.' });
+      if (err.status === 409) setErrors({ email: t('auth.emailTaken') });
       else if (err.status === 400 && err.details.length > 0) {
         const fieldErrors = {};
         for (const detail of err.details) {
           const field = detail.split(' ')[0];
-          fieldErrors[field] = SERVER_FIELD_MESSAGES[field] ?? detail;
+          fieldErrors[field] = SERVER_FIELD_MESSAGES[field] ? t(SERVER_FIELD_MESSAGES[field]) : detail;
         }
         setErrors(fieldErrors);
       } else setErrors({ form: err.message });
@@ -84,24 +87,24 @@ export default function RegisterPage() {
       <div className="auth-hero">
         <Logo size={48} />
         <p className="auth-title">Bölüşelim</p>
-        <p className="muted">Ev, gezi ve etkinlik harcamalarını kuruşu kuruşuna adil böl.</p>
+        <p className="muted">{t('auth.tagline')}</p>
       </div>
       <div className="card">
-        <h1>Kayıt ol</h1>
+        <h1>{t('auth.registerTitle')}</h1>
         {/* noValidate: we show our own messages instead of the browser's (tarayıcının değil kendi mesajlarımızı gösteririz) */}
         <form onSubmit={handleSubmit} noValidate className="form">
           <label>
-            Ad soyad
+            {t('common.fullName')}
             <input name="name" value={form.name} onChange={handleChange} autoComplete="name" />
             {errors.name && <span className="error">{errors.name}</span>}
           </label>
           <label>
-            E-posta
+            {t('auth.email')}
             <input name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" />
             {errors.email && <span className="error">{errors.email}</span>}
           </label>
           <label>
-            Şifre
+            {t('auth.password')}
             <input
               name="password"
               type="password"
@@ -113,13 +116,13 @@ export default function RegisterPage() {
           </label>
           {errors.form && <p className="error">{errors.form}</p>}
           <button type="submit" disabled={sending}>
-            {sending ? 'Kaydediliyor…' : 'Kayıt ol'}
+            {sending ? t('auth.registering') : t('auth.registerTitle')}
           </button>
         </form>
-        <div className="divider">veya</div>
+        <div className="divider">{t('common.or')}</div>
         <GoogleButton onCredential={handleGoogle} onError={(message) => setErrors({ form: message })} />
         <p>
-          Zaten hesabın var mı? <Link to="/login">Giriş yap</Link>
+          {t('auth.haveAccount')} <Link to="/login">{t('auth.loginTitle')}</Link>
         </p>
       </div>
     </section>

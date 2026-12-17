@@ -7,7 +7,12 @@
   --accent: #2f6fed;
   --border: #e3e6eb;
   --danger: #c4302b;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: var(--text);
   background: var(--bg);
 }
@@ -163,6 +168,20 @@ button:disabled {
   gap: 16px;
 }
 
+/* Language button and user side by side on the right (sağda yan yana dil düğmesi ve kullanıcı) */
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* A small round-cornered TR / EN badge (küçük, köşeleri yuvarlak TR / EN düğmesi) */
+button.lang-button {
+  min-width: 42px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
 /* A button that looks like a link (link gibi görünen buton) */
 .link-button {
   padding: 0;
@@ -210,7 +229,9 @@ button:disabled {
   align-items: center;
   gap: 14px;
   padding: 18px 20px;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 
 .group-card:hover {

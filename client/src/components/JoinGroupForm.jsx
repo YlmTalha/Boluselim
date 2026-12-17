@@ -2,6 +2,7 @@
 // (arkadaşının gönderdiği 8 karakterli davet koduyla gruba katıl)
 import { useState } from 'react';
 import { api } from '../api.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 // The same clean-up as the server: "ysp-pzy 64" → "YSPPZY64"
 // (Server'la aynı temizlik: boşluk ve tireler silinir, harfler büyütülür)
@@ -10,6 +11,7 @@ const normalizeCode = (text) => text.replace(/[\s-]+/g, '').toUpperCase();
 // onJoined(group) is called with the group, so the page can add it to its list
 // (onJoined(group) grupla çağrılır; sayfa onu listesine ekleyebilir)
 export default function JoinGroupForm({ onJoined }) {
+  const { t } = useLanguage();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
@@ -18,7 +20,7 @@ export default function JoinGroupForm({ onJoined }) {
     event.preventDefault(); // stop the browser from reloading the page (tarayıcının sayfayı yenilemesini engelle)
     const inviteCode = normalizeCode(code);
     if (!/^[A-Z0-9]{8}$/.test(inviteCode)) {
-      setError('Davet kodu 8 harf veya rakamdan oluşur.');
+      setError(t('join.badCode'));
       return;
     }
     setError('');
@@ -29,9 +31,9 @@ export default function JoinGroupForm({ onJoined }) {
       onJoined(group);
     } catch (err) {
       // Turkish messages for the answers the server can give (server'ın verebileceği cevaplar için Türkçe mesajlar)
-      if (err.status === 404) setError('Bu davet koduyla bir grup bulunamadı.');
-      else if (err.status === 409) setError('Bu grup kapatılmış, artık katılınamaz.');
-      else if (err.status === 400) setError('Davet kodu 8 harf veya rakamdan oluşur.');
+      if (err.status === 404) setError(t('join.notFound'));
+      else if (err.status === 409) setError(t('join.closed'));
+      else if (err.status === 400) setError(t('join.badCode'));
       else setError(err.message);
     } finally {
       setSending(false);
@@ -40,9 +42,9 @@ export default function JoinGroupForm({ onJoined }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="form card">
-      <h2>Davet koduyla katıl</h2>
+      <h2>{t('join.title')}</h2>
       <label>
-        Davet kodu
+        {t('join.code')}
         <input
           value={code}
           onChange={(event) => setCode(event.target.value)}
@@ -53,7 +55,7 @@ export default function JoinGroupForm({ onJoined }) {
       </label>
       {error && <p className="error">{error}</p>}
       <button type="submit" disabled={sending}>
-        {sending ? 'Katılınıyor…' : 'Gruba katıl'}
+        {sending ? t('join.joining') : t('join.submit')}
       </button>
     </form>
   );

@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../api.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function LeaveGroup({ group }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
@@ -20,7 +22,7 @@ export default function LeaveGroup({ group }) {
     } catch (err) {
       // 409: you still have expenses here, so the others' balances would not add up
       // (409: grupta hâlâ harcaman var; ayrılırsan diğerlerinin hesabı tutmaz)
-      setError(err.status === 409 ? 'Bu grupta harcaman olduğu için ayrılamazsın.' : err.message);
+      setError(err.status === 409 ? t('leave.hasExpenses') : err.message);
       setConfirming(false);
     } finally {
       setSending(false);
@@ -33,23 +35,19 @@ export default function LeaveGroup({ group }) {
           (Tarayıcı penceresi yerine iki adım: ilk tıklama sorar, ikincisi ayrılır) */}
       {confirming ? (
         <>
-          <p>
-            {isLastMember
-              ? 'Gruptaki son kişisin. Ayrılırsan grup tamamen silinir. Emin misin?'
-              : 'Gruptan ayrılmak istediğine emin misin?'}
-          </p>
+          <p>{isLastMember ? t('leave.confirmLast') : t('leave.confirm')}</p>
           <div className="button-row">
             <button type="button" className="danger" onClick={leave} disabled={sending}>
-              {sending ? 'Ayrılınıyor…' : 'Evet, ayrıl'}
+              {sending ? t('leave.leaving') : t('leave.yes')}
             </button>
             <button type="button" className="secondary" onClick={() => setConfirming(false)} disabled={sending}>
-              Vazgeç
+              {t('common.cancel')}
             </button>
           </div>
         </>
       ) : (
         <button type="button" className="link-button danger-text" onClick={() => setConfirming(true)}>
-          Gruptan ayrıl
+          {t('leave.button')}
         </button>
       )}
       {error && <p className="error">{error}</p>}

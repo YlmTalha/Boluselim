@@ -2,11 +2,13 @@
 // (yeni grup için küçük form: ad ve tür)
 import { useState } from 'react';
 import { api } from '../api.js';
-import { GROUP_TYPE_LABELS } from '../groupTypes.js';
+import { GROUP_TYPES } from '../groupTypes.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 // onCreated(group) is called with the new group, so the page can add it to its list
 // (onCreated(group) yeni grupla çağrılır; sayfa onu listesine ekleyebilir)
 export default function CreateGroupForm({ onCreated }) {
+  const { t } = useLanguage();
   const [name, setName] = useState('');
   const [type, setType] = useState('house');
   const [error, setError] = useState('');
@@ -16,7 +18,7 @@ export default function CreateGroupForm({ onCreated }) {
     event.preventDefault(); // stop the browser from reloading the page (tarayıcının sayfayı yenilemesini engelle)
     const trimmed = name.trim();
     if (trimmed.length < 1 || trimmed.length > 100) {
-      setError('Grup adı 1–100 karakter olmalı.');
+      setError(t('createGroup.nameLength'));
       return;
     }
     setError('');
@@ -34,25 +36,29 @@ export default function CreateGroupForm({ onCreated }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="form card">
-      <h2>Yeni grup</h2>
+      <h2>{t('createGroup.title')}</h2>
       <label>
-        Grup adı
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Örn. Ev arkadaşları" />
+        {t('createGroup.name')}
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={t('createGroup.placeholder')}
+        />
       </label>
       <label>
-        Tür
+        {t('createGroup.type')}
         {/* A controlled select: React keeps its value in state (kontrollü select: değerini React state'te tutar) */}
         <select value={type} onChange={(event) => setType(event.target.value)}>
-          {Object.entries(GROUP_TYPE_LABELS).map(([value, label]) => (
+          {GROUP_TYPES.map((value) => (
             <option key={value} value={value}>
-              {label}
+              {t(`groupType.${value}`)}
             </option>
           ))}
         </select>
       </label>
       {error && <p className="error">{error}</p>}
       <button type="submit" disabled={sending}>
-        {sending ? 'Oluşturuluyor…' : 'Grup oluştur'}
+        {sending ? t('createGroup.creating') : t('createGroup.submit')}
       </button>
     </form>
   );

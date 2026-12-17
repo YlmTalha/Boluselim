@@ -12,9 +12,11 @@ import RequireAuth from './auth/RequireAuth.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
 import Logo from './components/Logo.jsx';
 import Avatar from './components/Avatar.jsx';
+import { useLanguage } from './i18n/LanguageContext.jsx';
 
 export default function App() {
   const { user, logout } = useAuth();
+  const { t, lang, setLang } = useLanguage();
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -34,23 +36,36 @@ export default function App() {
           <Logo />
           Bölüşelim
         </Link>
-        {/* Who is signed in; nothing while it is still being checked (kim giriş yaptı; kontrol sürerken boş) */}
-        {user === undefined ? null : user ? (
-          <div className="topbar-user">
-            {/* The name opens the profile page (ada tıklayınca profil sayfası açılır) */}
-            <Link to="/profile" className="topbar-name">
-              <Avatar id={user.id} name={user.name} size={30} />
-              <span className="topbar-name-text">{user.name}</span>
+        <div className="topbar-right">
+          {/* The button shows the other language: EN on Turkish pages, TR on English pages
+            (Düğme diğer dili gösterir: Türkçe sayfada EN, İngilizce sayfada TR) */}
+          <button
+            type="button"
+            className="secondary small-button lang-button"
+            onClick={() => setLang(lang === 'tr' ? 'en' : 'tr')}
+            aria-label={t('nav.switchLang')}
+            title={t('nav.switchLang')}
+          >
+            {lang === 'tr' ? 'EN' : 'TR'}
+          </button>
+          {/* Who is signed in; nothing while it is still being checked (kim giriş yaptı; kontrol sürerken boş) */}
+          {user === undefined ? null : user ? (
+            <div className="topbar-user">
+              {/* The name opens the profile page (ada tıklayınca profil sayfası açılır) */}
+              <Link to="/profile" className="topbar-name">
+                <Avatar id={user.id} name={user.name} size={30} />
+                <span className="topbar-name-text">{user.name}</span>
+              </Link>
+              <button type="button" className="secondary small-button" onClick={handleLogout}>
+                {t('nav.logout')}
+              </button>
+            </div>
+          ) : (
+            <Link to="/login" className="topbar-name">
+              {t('nav.login')}
             </Link>
-            <button type="button" className="secondary small-button" onClick={handleLogout}>
-              Çıkış yap
-            </button>
-          </div>
-        ) : (
-          <Link to="/login" className="topbar-name">
-            Giriş yap
-          </Link>
-        )}
+          )}
+        </div>
       </header>
       <main className="content">
         <Routes>

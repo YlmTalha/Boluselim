@@ -1,4 +1,5 @@
 // months.js — small helpers for 'YYYY-MM' months (‘YYYY-AA’ ayları için küçük yardımcılar)
+import { getLocale } from './i18n/locale.js';
 
 // "2026-12" for this month in Türkiye (Türkiye'de bu ay)
 export const thisMonth = () =>
@@ -11,9 +12,9 @@ export function addMonths(period, count) {
   return date.toISOString().slice(0, 7);
 }
 
-// "2026-12" → "Aralık 2026"
+// "2026-12" → "Aralık 2026" / "December 2026"
 export const monthName = (period) =>
-  new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+  new Intl.DateTimeFormat(getLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${period}-01T00:00:00Z`),
   );
 

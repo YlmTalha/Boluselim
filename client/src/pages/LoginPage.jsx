@@ -4,9 +4,11 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import Logo from '../components/Logo.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import GoogleButton from '../auth/GoogleButton.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function LoginPage() {
   const { user, login, loginWithGoogle } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -29,14 +31,14 @@ export default function LoginPage() {
       await loginWithGoogle(credential);
       navigate(goTo, { replace: true });
     } catch (err) {
-      setError(err.status === 401 ? 'Google girişi doğrulanamadı, tekrar dene.' : err.message);
+      setError(err.status === 401 ? t('auth.googleFailed') : err.message);
     }
   }
 
   async function handleSubmit(event) {
     event.preventDefault(); // stop the browser from reloading the page (tarayıcının sayfayı yenilemesini engelle)
     if (!form.email.trim() || !form.password) {
-      setError('E-posta ve şifreyi yaz.');
+      setError(t('auth.fillBoth'));
       return;
     }
     setError('');
@@ -47,7 +49,7 @@ export default function LoginPage() {
     } catch (err) {
       // The server does not say which one is wrong, so we do not either
       // (Server hangisinin yanlış olduğunu söylemez, biz de söylemeyiz)
-      setError(err.status === 401 ? 'E-posta veya şifre yanlış.' : err.message);
+      setError(err.status === 401 ? t('auth.wrongPassword') : err.message);
     } finally {
       setSending(false);
     }
@@ -59,17 +61,17 @@ export default function LoginPage() {
       <div className="auth-hero">
         <Logo size={48} />
         <p className="auth-title">Bölüşelim</p>
-        <p className="muted">Ev, gezi ve etkinlik harcamalarını kuruşu kuruşuna adil böl.</p>
+        <p className="muted">{t('auth.tagline')}</p>
       </div>
       <div className="card">
-        <h1>Giriş yap</h1>
+        <h1>{t('auth.loginTitle')}</h1>
         <form onSubmit={handleSubmit} noValidate className="form">
           <label>
-            E-posta
+            {t('auth.email')}
             <input name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" />
           </label>
           <label>
-            Şifre
+            {t('auth.password')}
             <input
               name="password"
               type="password"
@@ -80,13 +82,13 @@ export default function LoginPage() {
           </label>
           {error && <p className="error">{error}</p>}
           <button type="submit" disabled={sending}>
-            {sending ? 'Giriş yapılıyor…' : 'Giriş yap'}
+            {sending ? t('auth.signingIn') : t('auth.loginTitle')}
           </button>
         </form>
-        <div className="divider">veya</div>
+        <div className="divider">{t('common.or')}</div>
         <GoogleButton onCredential={handleGoogle} onError={setError} />
         <p>
-          Hesabın yok mu? <Link to="/register">Kayıt ol</Link>
+          {t('auth.noAccount')} <Link to="/register">{t('auth.registerTitle')}</Link>
         </p>
       </div>
     </section>

@@ -3,15 +3,21 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { CATEGORY_LABELS } from '../categories.js';
+import { CATEGORIES } from '../categories.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { getLang } from '../i18n/locale.js';
 import { formatTL, splitEqually, toCents } from '../money.js';
 
 // Today in Türkiye as "YYYY-MM-DD", the format of <input type="date">
 // (Türkiye'de bugünün tarihi; <input type="date"> bu biçimi kullanır)
 const todayInTurkey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 
-// 15050 → "150,50", the way the user types an amount (kullanıcının tutarı yazdığı biçim)
-const centsToText = (cents) => (cents / 100).toFixed(2).replace('.', ',');
+// 15050 → "150,50" in Turkish, "150.50" in English, the way the user types an amount
+// (Türkçede "150,50", İngilizcede "150.50"; kullanıcının tutarı yazdığı biçim)
+const centsToText = (cents) => {
+  const text = (cents / 100).toFixed(2);
+  return getLang() === 'tr' ? text.replace('.', ',') : text;
+};
 
 // Without `expense` it adds a new one; with `expense` it edits that one.
 // onSaved(expense) is called after the server saved it; onCancel closes the edit form;
@@ -20,6 +26,7 @@ const centsToText = (cents) => (cents / 100).toFixed(2).replace('.', ',');
 //  çağrılır; onCancel düzenleme formunu kapatır; onDeleted server sildikten sonra çağrılır.)
 export default function ExpenseForm({ group, expense, onSaved, onCancel, onDeleted }) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const editing = Boolean(expense);
   // The form starts with the saved values when editing (düzenlerken form kayıtlı değerlerle başlar)
   const savedForm = () => ({
@@ -61,18 +68,20 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel, onDelet
   function validate() {
     const found = {};
     const description = form.description.trim();
-    if (description.length < 1 || description.length > 100) found.description = 'Açıklama 1–100 karakter olmalı.';
-    if (amountCents === null) found.amount = 'Tutarı 150 ya da 150,50 gibi yaz.';
-    if (!form.expenseDate || form.expenseDate > todayInTurkey()) found.expenseDate = 'Gelecek bir tarih seçilemez.';
-    if (form.participantIds.length === 0) found.participantIds = 'En az bir kişi seçmelisin.';
+    if (description.length < 1 || description.length > 100) found.description = t('form.descLength');
+    if (amountCents === null) found.amount = t('form.amountFormat');
+    if (!form.expenseDate || form.expenseDate > todayInTurkey()) found.expenseDate = t('form.futureDate');
+    if (form.participantIds.length === 0) found.participantIds = t('form.needPerson');
     return found;
   }
 
-  // Turkish messages for the answers the server can give (server'ın verebileceği cevaplar için Türkçe mesajlar)
-  function errorText(err) {
-    if (err.status === 409) return `Bu ay hesaplaşılıp kapatılmış, harcama ${editing ? 'değiştirilemez' : 'eklenemez'}.`;
-    if (err.status === 403) return 'Bu harcamayı sadece ekleyen kişi değiştirebilir.';
-    if (err.status === 404) return 'Bu harcama artık yok; sayfayı yenile.';
+  // Messages for the answers the server can give (server'ın verebileceği cevaplar için mesajlar)
+  // action is 'add', 'edit' or 'delete' (action 'add', 'edit' ya da 'delete')
+  function errorText(err, action) {
+    if (err.status === 409)
+      return t(action === 'add' ? 'form.settledAdd' : action === 'edit' ? 'form.settledEdit' : 'form.settledDelete');
+    if (err.status === 403) return t('form.onlyCreator');
+    if (err.status === 404) return t('form.gone');
     return err.message;
   }
 
@@ -85,7 +94,7 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel, onDelet
       await api(`/groups/${group.id}/expenses/${expense.id}`, { method: 'DELETE' }); // 204, no body (gövde yok)
       onDeleted(expense);
     } catch (err) {
-      setErrors({ form: errorText(err).replace('değiştirilemez', 'silinemez') });
+      setErrors({ form: errorText(err, 'delete') });
       setConfirmingDelete(false);
       setSending(false);
     }
@@ -113,7 +122,7 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel, onDelet
       if (!editing) setForm(emptyForm());
       onSaved(saved);
     } catch (err) {
-      setErrors({ form: errorText(err) });
+      setErrors({ form: errorText(err, editing ? 'edit' : 'add') });
     } finally {
       setSending(false);
     }
@@ -121,41 +130,58 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel, onDelet
 
   return (
     <form onSubmit={handleSubmit} noValidate className="form card">
-      <h2>{editing ? 'Harcamayı düzenle' : 'Harcama ekle'}</h2>
+      <h2>{editing ? t('form.editTitle') : t('form.addTitle')}</h2>
       <div className="form-row">
         <label>
-          Açıklama
-          <input name="description" value={form.description} onChange={handleChange} placeholder="Örn. Market alışverişi" />
+          {t('form.description')}
+          <input
+            name="description"
+            value={form.description}
+            onChange={handleChange}
+            placeholder={t('form.descPlaceholder')}
+          />
           {errors.description && <span className="error">{errors.description}</span>}
         </label>
         <label>
-          Tutar (₺)
-          <input name="amount" value={form.amount} onChange={handleChange} placeholder="150,50" inputMode="decimal" />
+          {t('form.amount')}
+          <input
+            name="amount"
+            value={form.amount}
+            onChange={handleChange}
+            placeholder={centsToText(15050)}
+            inputMode="decimal"
+          />
           {errors.amount && <span className="error">{errors.amount}</span>}
         </label>
       </div>
       <div className="form-row">
         <label>
-          Kategori
+          {t('form.category')}
           <select name="category" value={form.category} onChange={handleChange}>
-            {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+            {CATEGORIES.map((value) => (
               <option key={value} value={value}>
-                {label}
+                {t(`category.${value}`)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Tarih
-          <input name="expenseDate" type="date" value={form.expenseDate} max={todayInTurkey()} onChange={handleChange} />
+          {t('form.date')}
+          <input
+            name="expenseDate"
+            type="date"
+            value={form.expenseDate}
+            max={todayInTurkey()}
+            onChange={handleChange}
+          />
           {errors.expenseDate && <span className="error">{errors.expenseDate}</span>}
         </label>
         <label>
-          Ödeyen
+          {t('form.paidBy')}
           <select name="paidBy" value={form.paidBy} onChange={handleChange}>
             {group.members.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.id === user.id ? `${m.name} (sen)` : m.name}
+                {m.id === user.id ? t('form.you', { name: m.name }) : m.name}
               </option>
             ))}
           </select>
@@ -163,7 +189,7 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel, onDelet
       </div>
 
       <fieldset className="participants">
-        <legend>Kimler paylaşıyor?</legend>
+        <legend>{t('form.who')}</legend>
         {group.members.map((m) => {
           const share = preview.find((s) => s.userId === m.id);
           return (
@@ -185,13 +211,13 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel, onDelet
       {editing && confirmingDelete && (
         // Two steps instead of a browser pop-up (tarayıcı penceresi yerine iki adım)
         <div className="delete-confirm">
-          <p>Bu harcama herkesin hesabından silinecek. Emin misin?</p>
+          <p>{t('form.deleteConfirm')}</p>
           <div className="button-row">
             <button type="button" className="danger" onClick={handleDelete} disabled={sending}>
-              {sending ? 'Siliniyor…' : 'Evet, sil'}
+              {sending ? t('form.deleting') : t('form.yesDelete')}
             </button>
             <button type="button" className="secondary" onClick={() => setConfirmingDelete(false)} disabled={sending}>
-              Vazgeç
+              {t('common.cancel')}
             </button>
           </div>
         </div>
@@ -199,32 +225,37 @@ export default function ExpenseForm({ group, expense, onSaved, onCancel, onDelet
       {editing && !confirmingDelete && (
         <div className="button-row">
           <button type="submit" disabled={sending}>
-            {sending ? 'Kaydediliyor…' : 'Değişiklikleri kaydet'}
+            {sending ? t('common.saving') : t('form.saveChanges')}
           </button>
           <button type="button" className="secondary" onClick={onCancel} disabled={sending}>
-            Vazgeç
+            {t('common.cancel')}
           </button>
-          <button type="button" className="link-button danger-text push-right" onClick={() => setConfirmingDelete(true)} disabled={sending}>
-            Harcamayı sil
+          <button
+            type="button"
+            className="link-button danger-text push-right"
+            onClick={() => setConfirmingDelete(true)}
+            disabled={sending}
+          >
+            {t('form.delete')}
           </button>
         </div>
       )}
       {!editing && (
         <div className="button-row">
           <button type="submit" disabled={sending}>
-            {sending ? 'Ekleniyor…' : 'Harcamayı ekle'}
+            {sending ? t('form.adding') : t('form.submitAdd')}
           </button>
           {/* the add form can be closed too when the page gives onCancel (sayfa onCancel verirse ekleme formu da kapatılabilir) */}
           {onCancel && (
             <button type="button" className="secondary" onClick={onCancel} disabled={sending}>
-              Vazgeç
+              {t('common.cancel')}
             </button>
           )}
         </div>
       )}
       {preview.length > 0 && (
         <p className="muted small-note">
-          {formatTL(amountCents)} · {preview.length} kişiye bölünecek, ödeyen: {nameOf(Number(form.paidBy))}
+          {t('form.preview', { amount: formatTL(amountCents), n: preview.length, name: nameOf(Number(form.paidBy)) })}
         </p>
       )}
     </form>

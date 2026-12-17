@@ -1,4 +1,5 @@
 // api.js — the one place that talks to the Express API (Express API ile konuşan tek yer)
+import { getLang, translate } from './i18n/locale.js';
 
 // An error from the API with its HTTP status and the list of problems it sent
 // (API'den gelen hata: HTTP durum kodu ve gönderdiği hata listesiyle)
@@ -24,7 +25,7 @@ export async function api(path, { method = 'GET', body } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.');
+    throw new ApiError(0, translate(getLang(), 'api.offline'));
   }
 
   if (response.status === 204) return null; // no content, e.g. after logout (içerik yok, örn. çıkıştan sonra)

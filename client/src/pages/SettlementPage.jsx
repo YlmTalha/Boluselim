@@ -9,10 +9,12 @@ import EmptyState from '../components/EmptyState.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { formatTL } from '../money.js';
 import { addMonths, isMonth, monthName, thisMonth } from '../months.js';
+import { getLocale } from '../i18n/locale.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-// "2026-12-13T10:07:43Z" → "13 Aralık 2026" in Türkiye (Türkiye saatiyle)
+// "2026-12-13T10:07:43Z" → "13 Aralık 2026" / "13 December 2026" in Türkiye (Türkiye saatiyle)
 const longDate = (time) =>
-  new Intl.DateTimeFormat('tr-TR', {
+  new Intl.DateTimeFormat(getLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -22,6 +24,7 @@ const longDate = (time) =>
 export default function SettlementPage() {
   const { groupId } = useParams();
   const { user } = useAuth();
+  const { t } = useLanguage();
   // The month lives in the address (?period=2026-12), so the page can be bookmarked and Back works
   // (Ay adreste durur — ?period=2026-12 — böylece sayfa kaydedilebilir ve Geri tuşu çalışır)
   const [searchParams, setSearchParams] = useSearchParams();
@@ -79,17 +82,18 @@ export default function SettlementPage() {
   if (group === null) {
     return (
       <section className="card narrow">
-        <h1>Grup bulunamadı</h1>
-        <p className="muted">Bu grup yok ya da üyesi değilsin.</p>
-        <Link to="/">Gruplarıma dön</Link>
+        <h1>{t('group.notFoundTitle')}</h1>
+        <p className="muted">{t('group.notFoundText')}</p>
+        <Link to="/">{t('group.backToGroups')}</Link>
       </section>
     );
   }
-  if (group === undefined) return error ? <p className="error">{error}</p> : <p className="muted">Yükleniyor…</p>;
+  if (group === undefined)
+    return error ? <p className="error">{error}</p> : <p className="muted">{t('common.loading')}</p>;
 
   // Former members are not in group.members any more (eski üyeler artık group.members'ta yok)
   const memberOf = (id) => group.members.find((m) => m.id === id);
-  const nameOf = (id) => (id === user.id ? 'Sen' : (memberOf(id)?.name ?? 'Eski üye'));
+  const nameOf = (id) => (id === user.id ? t('settle.you') : (memberOf(id)?.name ?? t('common.formerMember')));
 
   return (
     <section className="group-page settlement-page">
@@ -98,17 +102,20 @@ export default function SettlementPage() {
       </Link>
       <header className="group-header">
         <div>
-          <h1>Hesaplaşma</h1>
-          <p className="muted">
-            {isHouse ? 'Ev grupları ay ay hesaplaşır.' : 'Bu grup tüm harcamaları için bir kez hesaplaşır.'}
-          </p>
+          <h1>{t('settle.title')}</h1>
+          <p className="muted">{isHouse ? t('settle.houseNote') : t('settle.otherNote')}</p>
         </div>
-        {group.isClosed && <span className="badge">Kapalı</span>}
+        {group.isClosed && <span className="badge">{t('common.closed')}</span>}
       </header>
 
       {isHouse && (
         <div className="card month-bar">
-          <button type="button" className="secondary" onClick={() => changeMonth(-1)} aria-label="Önceki ay">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => changeMonth(-1)}
+            aria-label={t('common.prevMonth')}
+          >
             ←
           </button>
           <h2>{monthName(period)}</h2>
@@ -117,7 +124,7 @@ export default function SettlementPage() {
             className="secondary"
             onClick={() => changeMonth(1)}
             disabled={period >= thisMonth()}
-            aria-label="Sonraki ay"
+            aria-label={t('common.nextMonth')}
           >
             →
           </button>
@@ -126,25 +133,29 @@ export default function SettlementPage() {
 
       {notice && <p className="notice">{notice}</p>}
       {error && <p className="error">{error}</p>}
-      {!error && settlement === undefined && <p className="muted">Yükleniyor…</p>}
+      {!error && settlement === undefined && <p className="muted">{t('common.loading')}</p>}
 
       {settlement && (
         <>
           <p className="settle-status">
-            {settlement.expenseCount} harcama · toplam <strong>{formatTL(settlement.totalCents)}</strong>
+            {t('settle.count', { n: settlement.expenseCount })} <strong>{formatTL(settlement.totalCents)}</strong>
             <br />
             {settlement.settled ? (
               <span>
-                {longDate(settlement.settledAt)} tarihinde{' '}
-                {settlement.settledBy === user.id ? 'sen kapattın' : `${nameOf(settlement.settledBy)} kapattı`}.
-                Transferler kayıtlı.
+                {settlement.settledBy === user.id
+                  ? t('settle.settledByMe', { date: longDate(settlement.settledAt) })
+                  : t('settle.settledBy', {
+                      date: longDate(settlement.settledAt),
+                      name: nameOf(settlement.settledBy),
+                    })}{' '}
+                {t('settle.saved')}
               </span>
             ) : (
-              <span className="muted">Henüz kapatılmadı; aşağıdaki transferler bir öneri.</span>
+              <span className="muted">{t('settle.notSettled')}</span>
             )}
           </p>
 
-          <h2>Bakiyeler</h2>
+          <h2>{t('settle.balances')}</h2>
           <ul className="card balance-list">
             {settlement.balances.map((b) => (
               <li key={b.userId}>
@@ -152,7 +163,7 @@ export default function SettlementPage() {
                 <div className="balance-who">
                   <p className="member-name">{nameOf(b.userId)}</p>
                   <p className="muted small">
-                    ödedi {formatTL(b.paidCents)} · payı {formatTL(b.shareCents)}
+                    {t('settle.paidShare', { paid: formatTL(b.paidCents), share: formatTL(b.shareCents) })}
                   </p>
                 </div>
                 <Balance cents={b.balanceCents} />
@@ -160,10 +171,10 @@ export default function SettlementPage() {
             ))}
           </ul>
 
-          <h2>Kim kime ödeyecek?</h2>
+          <h2>{t('settle.whoPays')}</h2>
           {settlement.transfers.length === 0 ? (
-            <EmptyState picture="even" title="Kimse kimseye borçlu değil">
-              <p>Herkes kendi payı kadar ödemiş. Yapılacak bir transfer yok.</p>
+            <EmptyState picture="even" title={t('settle.emptyTitle')}>
+              <p>{t('settle.emptyText')}</p>
             </EmptyState>
           ) : (
             <ul className="transfer-list">
@@ -192,14 +203,16 @@ export default function SettlementPage() {
 
 // +120,00 ₺ alacaklı / −80,00 ₺ borçlu / ödeşti (alacaklı = others owe them, borçlu = they owe others)
 function Balance({ cents }) {
-  if (cents > 0) return <span className="balance plus">+{formatTL(cents)} alacaklı</span>;
-  if (cents < 0) return <span className="balance minus">−{formatTL(-cents)} borçlu</span>;
-  return <span className="balance muted">ödeşti</span>;
+  const { t } = useLanguage();
+  if (cents > 0) return <span className="balance plus">{t('settle.creditor', { amount: formatTL(cents) })}</span>;
+  if (cents < 0) return <span className="balance minus">{t('settle.debtor', { amount: formatTL(-cents) })}</span>;
+  return <span className="balance muted">{t('settle.even')}</span>;
 }
 
 // One transfer: who pays whom, the receiver's IBAN and the paid status
 // (Tek transfer: kim kime öder, alanın IBAN'ı ve ödendi durumu)
 function Transfer({ transfer, group, me, nameOf, receiver, onChanged }) {
+  const { t } = useLanguage();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -212,9 +225,9 @@ function Transfer({ transfer, group, me, nameOf, receiver, onChanged }) {
     setError('');
     try {
       await api(`/groups/${group.id}/settlement/transfers/${transfer.id}`, { method: 'PATCH', body: { isPaid } });
-      onChanged(isPaid ? 'Ödeme işaretlendi.' : 'Ödeme geri alındı.');
+      onChanged(isPaid ? t('settle.markedPaid') : t('settle.unmarked'));
     } catch (err) {
-      setError(err.status === 403 ? 'Bunu değiştirme iznin yok.' : err.message);
+      setError(err.status === 403 ? t('settle.noPermission') : err.message);
     } finally {
       setSending(false);
     }
@@ -248,36 +261,36 @@ function Transfer({ transfer, group, me, nameOf, receiver, onChanged }) {
 
       {receiver?.iban ? (
         <p className="member-bank">
-          {receiver.accountHolder} · {receiver.bank ?? 'Banka bilinmiyor'}
+          {receiver.accountHolder} · {receiver.bank ?? t('common.bankUnknown')}
           <br />
           <span className="iban">{formatIban(receiver.iban)}</span>
           {isSender && !transfer.isPaid && (
             <button type="button" className="link-button copy-iban" onClick={copyIban}>
-              {copied ? 'Kopyalandı' : "IBAN'ı kopyala"}
+              {copied ? t('common.copied') : t('settle.copyIban')}
             </button>
           )}
         </p>
       ) : (
-        <p className="muted small">{nameOf(transfer.toUser)} IBAN eklememiş.</p>
+        <p className="muted small">{t('settle.noIban', { name: nameOf(transfer.toUser) })}</p>
       )}
 
       {saved && (
         <div className="transfer-status">
           {transfer.isPaid ? (
-            <span className="badge paid">Ödendi · {longDate(transfer.paidAt)}</span>
+            <span className="badge paid">{t('settle.paidOn', { date: longDate(transfer.paidAt) })}</span>
           ) : (
-            <span className="badge">Bekliyor</span>
+            <span className="badge">{t('settle.waiting')}</span>
           )}
           {/* The sender or the receiver says it is paid; only the receiver can take it back
               (gönderen ya da alan "ödendi" der; sadece alan geri alabilir) */}
           {!transfer.isPaid && (isSender || isReceiver) && (
             <button type="button" onClick={() => setPaid(true)} disabled={sending}>
-              {isSender ? 'Ödedim' : 'Parayı aldım'}
+              {isSender ? t('settle.iPaid') : t('settle.iReceived')}
             </button>
           )}
           {transfer.isPaid && isReceiver && (
             <button type="button" className="secondary" onClick={() => setPaid(false)} disabled={sending}>
-              Geri al
+              {t('settle.undo')}
             </button>
           )}
         </div>
@@ -289,6 +302,7 @@ function Transfer({ transfer, group, me, nameOf, receiver, onChanged }) {
 
 // Settles the period after a second click (ikinci tıklamadan sonra dönemi kapatır)
 function SettleButton({ group, period, onSettled }) {
+  const { t } = useLanguage();
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -298,11 +312,9 @@ function SettleButton({ group, period, onSettled }) {
     setError('');
     try {
       await api(`/groups/${group.id}/settlement`, { method: 'POST', body: period ? { period } : {} });
-      onSettled(
-        period ? `${monthName(period)} kapatıldı. Transferler kaydedildi.` : 'Hesaplaşma yapıldı ve grup kapatıldı.',
-      );
+      onSettled(period ? t('settle.monthDone', { month: monthName(period) }) : t('settle.groupDone'));
     } catch (err) {
-      setError(err.status === 409 ? 'Bu dönem zaten kapatılmış ya da harcaması yok. Sayfayı yenile.' : err.message);
+      setError(err.status === 409 ? t('settle.alreadySettled') : err.message);
       setConfirming(false);
     } finally {
       setSending(false);
@@ -315,25 +327,23 @@ function SettleButton({ group, period, onSettled }) {
         <>
           <p>
             {period
-              ? `${monthName(period)} kapatılınca bu ayın harcamaları eklenemez, değiştirilemez ve silinemez. ` +
-                (period === thisMonth()
-                  ? 'Ay henüz bitmedi: ay sonuna kadar gruba yeni harcama eklenemez.'
-                  : 'Sonradan girilen bir harcama o günkü aya sayılır.')
-              : 'Hesaplaşınca grup kapanır; yeni harcama eklenemez ve kimse katılamaz.'}{' '}
-            Emin misin?
+              ? `${t('settle.confirmMonth', { month: monthName(period) })} ` +
+                (period === thisMonth() ? t('settle.currentMonth') : t('settle.lateExpense'))
+              : t('settle.confirmGroup')}{' '}
+            {t('common.sure')}
           </p>
           <div className="button-row">
             <button type="button" onClick={settle} disabled={sending}>
-              {sending ? 'Kapatılıyor…' : 'Evet, kapat'}
+              {sending ? t('settle.settling') : t('settle.yes')}
             </button>
             <button type="button" className="secondary" onClick={() => setConfirming(false)} disabled={sending}>
-              Vazgeç
+              {t('common.cancel')}
             </button>
           </div>
         </>
       ) : (
         <button type="button" onClick={() => setConfirming(true)}>
-          {period ? `${monthName(period)} ayını kapat ve hesaplaş` : 'Hesaplaş ve grubu kapat'}
+          {period ? t('settle.month', { month: monthName(period) }) : t('settle.group')}
         </button>
       )}
       {error && <p className="error">{error}</p>}
