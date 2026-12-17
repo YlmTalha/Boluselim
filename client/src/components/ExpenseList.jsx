@@ -21,6 +21,7 @@ export default function ExpenseList({ group, reloadKey }) {
   const [period, setPeriod] = useState(thisMonth);
   const [expenses, setExpenses] = useState(undefined);
   const [settled, setSettled] = useState(false); // is this month already settled? (bu ay kapatıldı mı?)
+  const [myBalance, setMyBalance] = useState(0); // paid − share, in kuruş (ödediğin − payın, kuruş)
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null); // the expense whose form is open (formu açık olan harcama)
   const [notice, setNotice] = useState('');
@@ -29,17 +30,20 @@ export default function ExpenseList({ group, reloadKey }) {
   useEffect(() => {
     let ignore = false;
     setError('');
-    // A house also asks whether the month is settled; other groups are settled when they are closed
-    // (Ev, ayın kapatılıp kapatılmadığını da sorar; diğer gruplar kapandıklarında hesaplaşmıştır)
+    // The settlement gives the balances: a house per month, other groups for everything
+    // (Hesaplaşma bakiyeleri verir: ev için ay ay, diğer gruplar için tümü)
     const isHouse = group.type === 'house';
     Promise.all([
       api(`/groups/${group.id}/expenses?period=${period}`),
-      isHouse ? api(`/groups/${group.id}/settlement?period=${period}`) : null,
+      api(`/groups/${group.id}/settlement${isHouse ? `?period=${period}` : ''}`),
     ])
       .then(([list, settlement]) => {
         if (ignore) return;
         setExpenses(list);
+        // A house is settled month by month; other groups are settled when they are closed
+        // (Ev ay ay kapanır; diğer gruplar kapandıklarında hesaplaşmıştır)
         setSettled(isHouse ? settlement.settled : group.isClosed);
+        setMyBalance(settlement.balances.find((b) => b.userId === user.id)?.balanceCents ?? 0);
       })
       .catch((err) => {
         if (!ignore) setError(err.message);
@@ -47,7 +51,7 @@ export default function ExpenseList({ group, reloadKey }) {
     return () => {
       ignore = true;
     };
-  }, [group.id, group.type, group.isClosed, period, reloadKey, changes]);
+  }, [group.id, group.type, group.isClosed, period, reloadKey, changes, user.id]);
 
   // Going to another month closes the form and clears the old list (başka aya geçince form kapanır, eski liste temizlenir)
   function changeMonth(count) {
@@ -112,10 +116,29 @@ export default function ExpenseList({ group, reloadKey }) {
       {expenses?.length === 0 && <p className="muted">Bu ay harcama yok.</p>}
       {expenses?.length > 0 && (
         <>
-          <p className="month-total">
-            Toplam <strong>{formatTL(total)}</strong> · Senin payın <strong>{formatTL(myTotal)}</strong>
-            {settled && <span className="badge settled-badge">Hesaplaşıldı</span>}
-          </p>
+          {/* Summary card: the month's total, your share and where you stand (özet kartı: ayın toplamı, payın ve durumun) */}
+          <div className="summary">
+            <div className="summary-item">
+              <p className="small-label">Toplam harcama</p>
+              <p className="summary-value">{formatTL(total)}</p>
+            </div>
+            <div className="summary-item">
+              <p className="small-label">Senin payın</p>
+              <p className="summary-value">{formatTL(myTotal)}</p>
+            </div>
+            <div className={`summary-item balance ${myBalance > 0 ? 'plus' : myBalance < 0 ? 'minus' : 'even'}`}>
+              <p className="small-label">
+                {group.type === 'house' ? 'Bu ay durumun' : 'Genel durumun'}
+                {settled && <span className="badge settled-badge">Hesaplaşıldı</span>}
+              </p>
+              <p className="summary-value">
+                {myBalance > 0 ? `+${formatTL(myBalance)}` : myBalance < 0 ? `−${formatTL(-myBalance)}` : formatTL(0)}
+              </p>
+              <p className="summary-note">
+                {myBalance > 0 ? 'Alacaklısın' : myBalance < 0 ? 'Borçlusun' : 'Ödeştin'}
+              </p>
+            </div>
+          </div>
           <CategoryChart expenses={expenses} />
           <ul className="expense-list">
             {expenses.map((e) => {

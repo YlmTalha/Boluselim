@@ -524,8 +524,64 @@ button.secondary {
   padding: 6px 14px;
 }
 
-.month-total {
+/* Summary card above the list: three boxes side by side (listenin üstündeki özet kartı: yan yana üç kutu) */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
   margin: 16px 0 8px;
+}
+
+.summary-item {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.summary-item p {
+  margin: 0;
+}
+
+.summary-item .small-label {
+  color: var(--muted);
+}
+
+.summary-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 4px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-note {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Green when you will get money, red when you owe (alacaklıysan yeşil, borçluysan kırmızı) */
+.summary-item.plus {
+  background: #e7f6ec;
+  color: #17663a;
+}
+
+.summary-item.minus {
+  background: #fdecea;
+  color: #a12a24;
+}
+
+.summary-item.plus .small-label,
+.summary-item.minus .small-label {
+  color: inherit;
+}
+
+@media (max-width: 560px) {
+  .summary {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .summary-item.balance {
+    grid-column: 1 / -1;
+  }
 }
 
 .expense-list {
