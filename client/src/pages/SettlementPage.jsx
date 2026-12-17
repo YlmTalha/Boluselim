@@ -5,14 +5,18 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { formatIban } from '../iban.js';
+import Avatar from '../components/Avatar.jsx';
 import { formatTL } from '../money.js';
 import { addMonths, isMonth, monthName, thisMonth } from '../months.js';
 
 // "2026-12-13T10:07:43Z" → "13 Aralık 2026" in Türkiye (Türkiye saatiyle)
 const longDate = (time) =>
-  new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' }).format(
-    new Date(time),
-  );
+  new Intl.DateTimeFormat('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Istanbul',
+  }).format(new Date(time));
 
 export default function SettlementPage() {
   const { groupId } = useParams();
@@ -94,7 +98,9 @@ export default function SettlementPage() {
       <header className="group-header">
         <div>
           <h1>Hesaplaşma</h1>
-          <p className="muted">{isHouse ? 'Ev grupları ay ay hesaplaşır.' : 'Bu grup tüm harcamaları için bir kez hesaplaşır.'}</p>
+          <p className="muted">
+            {isHouse ? 'Ev grupları ay ay hesaplaşır.' : 'Bu grup tüm harcamaları için bir kez hesaplaşır.'}
+          </p>
         </div>
         {group.isClosed && <span className="badge">Kapalı</span>}
       </header>
@@ -129,7 +135,8 @@ export default function SettlementPage() {
             {settlement.settled ? (
               <span>
                 {longDate(settlement.settledAt)} tarihinde{' '}
-                {settlement.settledBy === user.id ? 'sen kapattın' : `${nameOf(settlement.settledBy)} kapattı`}. Transferler kayıtlı.
+                {settlement.settledBy === user.id ? 'sen kapattın' : `${nameOf(settlement.settledBy)} kapattı`}.
+                Transferler kayıtlı.
               </span>
             ) : (
               <span className="muted">Henüz kapatılmadı; aşağıdaki transferler bir öneri.</span>
@@ -140,7 +147,8 @@ export default function SettlementPage() {
           <ul className="card balance-list">
             {settlement.balances.map((b) => (
               <li key={b.userId}>
-                <div>
+                <Avatar id={b.userId} name={memberOf(b.userId)?.name ?? '?'} />
+                <div className="balance-who">
                   <p className="member-name">{nameOf(b.userId)}</p>
                   <p className="muted small">
                     ödedi {formatTL(b.paidCents)} · payı {formatTL(b.shareCents)}
@@ -221,8 +229,16 @@ function Transfer({ transfer, group, me, nameOf, receiver, onChanged }) {
   return (
     <li className={`card transfer${isSender || isReceiver ? ' mine' : ''}`}>
       <div className="transfer-main">
-        <p>
-          <strong>{nameOf(transfer.fromUser)}</strong> → <strong>{nameOf(transfer.toUser)}</strong>
+        <p className="transfer-people">
+          <Avatar
+            id={transfer.fromUser}
+            name={group.members.find((m) => m.id === transfer.fromUser)?.name ?? '?'}
+            size={28}
+          />
+          <strong>{nameOf(transfer.fromUser)}</strong>
+          <span className="muted">→</span>
+          <Avatar id={transfer.toUser} name={receiver?.name ?? '?'} size={28} />
+          <strong>{nameOf(transfer.toUser)}</strong>
         </p>
         <p className="transfer-amount">{formatTL(transfer.amountCents)}</p>
       </div>
@@ -279,7 +295,9 @@ function SettleButton({ group, period, onSettled }) {
     setError('');
     try {
       await api(`/groups/${group.id}/settlement`, { method: 'POST', body: period ? { period } : {} });
-      onSettled(period ? `${monthName(period)} kapatıldı. Transferler kaydedildi.` : 'Hesaplaşma yapıldı ve grup kapatıldı.');
+      onSettled(
+        period ? `${monthName(period)} kapatıldı. Transferler kaydedildi.` : 'Hesaplaşma yapıldı ve grup kapatıldı.',
+      );
     } catch (err) {
       setError(err.status === 409 ? 'Bu dönem zaten kapatılmış ya da harcaması yok. Sayfayı yenile.' : err.message);
       setConfirming(false);

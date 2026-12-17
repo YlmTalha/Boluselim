@@ -50,6 +50,9 @@ a {
 }
 
 .topbar-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--text);
   font-weight: 500;
   text-decoration: none;
@@ -605,7 +608,6 @@ button.secondary {
 .balance-list li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
   border-top: 1px solid var(--border);
@@ -726,4 +728,45 @@ button.secondary {
 button.add-expense {
   padding: 14px 16px;
   font-size: 1rem;
+}
+
+/* Initials badge (baş harf rozeti) */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.member-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.small-email {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.balance-who {
+  flex: 1;
+}
+
+.transfer-people {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* on phones only the avatar is shown in the top bar (telefonda üst barda sadece avatar görünür) */
+@media (max-width: 480px) {
+  .topbar-name-text {
+    display: none;
+  }
 }

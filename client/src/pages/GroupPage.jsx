@@ -6,6 +6,7 @@ import { api } from '../api.js';
 import { GROUP_TYPE_LABELS } from '../groupTypes.js';
 import { formatIban } from '../iban.js';
 import GroupIcon from '../components/GroupIcon.jsx';
+import Avatar from '../components/Avatar.jsx';
 import LeaveGroup from '../components/LeaveGroup.jsx';
 import ExpenseForm from '../components/ExpenseForm.jsx';
 import ExpenseList from '../components/ExpenseList.jsx';
@@ -128,8 +129,13 @@ export default function GroupPage() {
       <ul className="member-list">
         {group.members.map((member) => (
           <li key={member.id} className="card member">
-            <p className="member-name">{member.name}</p>
-            <p className="muted">{member.email}</p>
+            <div className="member-head">
+              <Avatar id={member.id} name={member.name} size={40} />
+              <div>
+                <p className="member-name">{member.name}</p>
+                <p className="muted small-email">{member.email}</p>
+              </div>
+            </div>
             {member.iban ? (
               <p className="member-bank">
                 {member.accountHolder} · {member.bank ?? 'Banka bilinmiyor'}

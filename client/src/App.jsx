@@ -11,6 +11,7 @@ import SettlementPage from './pages/SettlementPage.jsx';
 import RequireAuth from './auth/RequireAuth.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
 import Logo from './components/Logo.jsx';
+import Avatar from './components/Avatar.jsx';
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -38,7 +39,8 @@ export default function App() {
           <div className="topbar-user">
             {/* The name opens the profile page (ada tıklayınca profil sayfası açılır) */}
             <Link to="/profile" className="topbar-name">
-              {user.name}
+              <Avatar id={user.id} name={user.name} size={30} />
+              <span className="topbar-name-text">{user.name}</span>
             </Link>
             <button type="button" className="secondary small-button" onClick={handleLogout}>
               Çıkış yap
